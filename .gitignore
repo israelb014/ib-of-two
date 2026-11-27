@@ -17,3 +17,7 @@
 *.apk
 *.aab
 /verification/tmp/
+/Assets/Resources/Gen/
+/Assets/Resources/Gen.meta
+/_wip/
+/verification/*.png

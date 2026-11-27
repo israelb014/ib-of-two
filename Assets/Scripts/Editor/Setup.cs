@@ -1,0 +1,466 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace IBOfTwo.EditorTools
+{
+    /// One-shot project setup: settings, URP quality tiers, materials, character / weapon / prop prefabs and the animator.
+    /// Everything it writes under Assets/Resources/Gen is regenerated, so it is git-ignored.
+    public static class Setup
+    {
+        public const string Gen = "Assets/Resources/Gen";
+        const string Mixamo = "Assets/ThirdParty/Mixamo";
+
+        [MenuItem("IB of Two/Run Setup")]
+        public static void Run()
+        {
+            Dirs();
+            ProjectConfig.Apply();
+            AssetDatabase.SaveAssets();
+            Materials();
+            AnimatorBuilder.Build();
+            Characters();
+            Weapons();
+            Props();
+            ProjectConfig.Scene();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("SETUP OK");
+        }
+
+        static void Dirs()
+        {
+            AssetDatabase.DeleteAsset(Gen + "/Characters");
+            AssetDatabase.DeleteAsset(Gen + "/CharMat");
+            foreach (var d in new[] { Gen, Gen + "/Mat", Gen + "/Characters", Gen + "/Weapons", Gen + "/Props", Gen + "/CharMat", "Assets/Settings", "Assets/Scenes" })
+                if (!AssetDatabase.IsValidFolder(d)) Directory.CreateDirectory(d);
+            AssetDatabase.Refresh();
+        }
+
+        static Shader Lit => Shader.Find("Universal Render Pipeline/Lit");
+
+        // ------------------------------------------------------------------ world materials
+        static void Materials()
+        {
+            foreach (var dir in Directory.GetDirectories("Assets/ThirdParty/PolyHaven/Textures"))
+            {
+                string id = Path.GetFileName(dir);
+                var m = MakeMat(Gen + "/Mat/" + id + ".mat");
+                var diff = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{id}_diff.jpg");
+                var nor = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{id}_nor_gl.jpg");
+                var ao = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{id}_ao.jpg");
+                var rough = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{id}_rough.jpg");
+                m.SetTexture("_BaseMap", diff); m.mainTexture = diff;
+                if (nor) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_BumpScale", 1f); }
+                if (ao) { m.SetTexture("_OcclusionMap", ao); m.EnableKeyword("_OCCLUSIONMAP"); }
+                float smooth = 1f - AverageGray(rough, 0.75f);
+                bool metal = id.Contains("metal") || id.Contains("corrugated") || id.Contains("container") || id.Contains("grate");
+                m.SetFloat("_Smoothness", Mathf.Clamp(smooth, 0.05f, 0.7f));
+                m.SetFloat("_Metallic", metal ? 0.55f : 0f);
+                EditorUtility.SetDirty(m);
+            }
+            // Gun metals and helpers.
+            Solid("gunmetal", new Color(0.2f, 0.2f, 0.21f), 0.6f, 0.85f);
+            Solid("gunblack", new Color(0.09f, 0.09f, 0.095f), 0.4f, 0.4f);
+            Solid("polymer", new Color(0.13f, 0.13f, 0.12f), 0.3f, 0f);
+            Solid("tan", new Color(0.48f, 0.4f, 0.28f), 0.25f, 0f);
+            Solid("gunwood", new Color(0.32f, 0.19f, 0.1f), 0.35f, 0f);
+            Solid("glass", new Color(0.3f, 0.45f, 0.5f), 0.95f, 0.2f);
+            Solid("rope", new Color(0.55f, 0.45f, 0.3f), 0.1f, 0f);
+            Solid("hostage", new Color(0.7f, 0.68f, 0.6f), 0.2f, 0f);
+            Solid("steel", new Color(0.55f, 0.56f, 0.58f), 0.6f, 0.9f);
+            Solid("red", new Color(0.6f, 0.08f, 0.06f), 0.4f, 0f);
+            Solid("darkglass", new Color(0.06f, 0.08f, 0.1f), 0.92f, 0.5f);
+            Solid("lamp", new Color(1f, 0.9f, 0.7f), 0.5f, 0f, true);
+        }
+
+        static Material Solid(string id, Color c, float smooth, float metal, bool emissive = false)
+        {
+            var m = MakeMat(Gen + "/Mat/" + id + ".mat");
+            m.SetColor("_BaseColor", c); m.color = c;
+            m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
+            if (emissive) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * 3f); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material MakeMat(string path)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Lit); AssetDatabase.CreateAsset(m, path); }
+            m.shader = Lit;
+            m.enableInstancing = true;
+            return m;
+        }
+
+        static float AverageGray(Texture2D t, float fallback)
+        {
+            if (t == null) return fallback;
+            var path = AssetDatabase.GetAssetPath(t);
+            var bytes = File.ReadAllBytes(path);
+            var tmp = new Texture2D(2, 2);
+            if (!tmp.LoadImage(bytes)) return fallback;
+            var px = tmp.GetPixels32(4 < tmp.mipmapCount ? 4 : 0);
+            double sum = 0; int step = Mathf.Max(1, px.Length / 4096), n = 0;
+            for (int i = 0; i < px.Length; i += step) { sum += px[i].r; n++; }
+            Object.DestroyImmediate(tmp);
+            return (float)(sum / n / 255.0);
+        }
+
+        // ------------------------------------------------------------------ characters
+        static readonly string[] CharNames = { "IB", "Tsel", "Enemy_GasMask", "Enemy_Militia", "Enemy_Security", "Enemy_Thug", "Enemy_Suit", "Enemy_Heavy" };
+
+        static void Characters()
+        {
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(AnimatorBuilder.Path);
+            foreach (var n in CharNames)
+            {
+                string fbx = $"{Mixamo}/Characters/{n}.fbx";
+                var mi = AssetImporter.GetAtPath(fbx) as ModelImporter;
+                if (mi == null) { Debug.LogWarning("SETUP missing " + fbx); continue; }
+                string texDir = $"{Mixamo}/Textures/{n}";
+                if (!AssetDatabase.IsValidFolder(texDir))
+                {
+                    Directory.CreateDirectory(texDir); AssetDatabase.Refresh();
+                    mi.ExtractTextures(texDir); AssetDatabase.Refresh();
+                    AssetDatabase.ImportAsset(fbx, ImportAssetOptions.ForceUpdate);
+                }
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+                var texs = Directory.GetFiles(texDir).Where(f => !f.EndsWith(".meta")).ToArray();
+                // Mixamo "Ch_NN_body1/2" style materials map in sorted order onto texture tiles 1001, 1002...
+                tileOf.Clear();
+                AssignTiles(go, texs);
+                if (n == "Enemy_Militia" && tileOf.ContainsKey("Ch_49_body1")) { tileOf["Ch_49_body1"] = 1002; tileOf["Ch_49_body2"] = 1001; }
+                foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                        mats[i] = CharMaterial(n, mats[i], texs);
+                    r.sharedMaterials = mats;
+                    r.updateWhenOffscreen = false;
+                    r.skinnedMotionVectors = false;
+                }
+                var anim = go.GetComponent<Animator>();
+                anim.runtimeAnimatorController = ctrl;
+                anim.applyRootMotion = false;
+                anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                PrefabUtility.SaveAsPrefabAsset(go, $"{Gen}/Characters/{n}.prefab");
+                Object.DestroyImmediate(go);
+                Debug.Log("SETUP character " + n);
+            }
+        }
+
+        /// Picks, for every "body" material, the texture tile whose pixels are actually covered by that submesh's UVs.
+        static void AssignTiles(GameObject go, string[] texs)
+        {
+            var tiles = texs.Where(f => f.ToLowerInvariant().EndsWith("_diffuse.png")).OrderBy(f => f).ToList();
+            var imgs = new List<Texture2D>();
+            foreach (var f in tiles) { var t = new Texture2D(2, 2); t.LoadImage(File.ReadAllBytes(f)); imgs.Add(t); }
+            var used = new HashSet<int>();
+            var subs = new List<(string mat, List<Vector2> uvs)>();
+            foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var mesh = r.sharedMesh; var uv = mesh.uv;
+                for (int sIdx = 0; sIdx < mesh.subMeshCount && sIdx < r.sharedMaterials.Length; sIdx++)
+                {
+                    var m = r.sharedMaterials[sIdx];
+                    if (m == null || !BodyRx.IsMatch(m.name)) continue;
+                    var tri = mesh.GetTriangles(sIdx); var pts = new List<Vector2>();
+                    for (int i = 0; i + 2 < tri.Length; i += Mathf.Max(3, tri.Length / 600 * 3)) pts.Add((uv[tri[i]] + uv[tri[i + 1]] + uv[tri[i + 2]]) / 3f);
+                    subs.Add((m.name, pts));
+                }
+            }
+            foreach (var (mat, pts) in subs.OrderByDescending(x => x.uvs.Count))
+            {
+                if (tileOf.ContainsKey(mat)) continue;
+                int best = -1; float bestScore = float.MaxValue;
+                for (int k = 0; k < imgs.Count; k++)
+                {
+                    if (used.Contains(k)) continue;
+                    int empty = 0;
+                    foreach (var p in pts)
+                    {
+                        var c = imgs[k].GetPixelBilinear(p.x, p.y);
+                        if (c.a < 0.5f || c.r + c.g + c.b < 0.03f) empty++;
+                    }
+                    float score = empty / (float)Mathf.Max(1, pts.Count);
+                    if (score < bestScore) { bestScore = score; best = k; }
+                }
+                if (best < 0) continue;
+                used.Add(best);
+                var tm = System.Text.RegularExpressions.Regex.Match(Path.GetFileName(tiles[best]), @"_(\d{4})_");
+                tileOf[mat] = tm.Success ? int.Parse(tm.Groups[1].Value) : 1001;
+                Debug.Log($"SETUP tile {mat} -> {tileOf[mat]} (empty {bestScore:P0})");
+            }
+            foreach (var t in imgs) Object.DestroyImmediate(t);
+        }
+
+        static readonly System.Text.RegularExpressions.Regex BodyRx = new System.Text.RegularExpressions.Regex(@"^Ch_?(\d+)_body(\d*)$");
+        static readonly Dictionary<string, int> tileOf = new Dictionary<string, int>();
+
+        static Material CharMaterial(string charName, Material src, string[] texs)
+        {
+            string mname = src != null ? src.name : "mat";
+            string path = $"{Gen}/CharMat/{charName}_{mname.Replace(':', '_').Replace('/', '_')}.mat";
+            var m = MakeMat(path);
+            // Mixamo exports name textures after the material (e.g. VanguardBodyMat -> vanguard_diffuse.png).
+            string Find(params string[] keys)
+            {
+                string baseKey = mname.ToLowerInvariant().Replace("_mat", "").Replace("mat", "").Replace("_", "");
+                foreach (var f in texs)
+                {
+                    string fn = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
+                    string flat = fn.Replace("_", "");
+                    if (!keys.Any(k => fn.Contains(k))) continue;
+                    if (flat.Contains(baseKey) || baseKey.Contains(flat.Split(new[] { "diffuse", "normal", "specular", "gloss", "albedo", "basecolor", "color" }, System.StringSplitOptions.None)[0]) ) return f;
+                }
+                // Fallback: single-material characters.
+                var any = texs.Where(f => keys.Any(k => Path.GetFileNameWithoutExtension(f).ToLowerInvariant().Contains(k))).ToArray();
+                return any.Length == 1 ? any[0] : null;
+            }
+            Texture2D T(string f) => f == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(f);
+            Texture2D diff = null, nor = null;
+            if (src != null)
+            {
+                foreach (var prop in new[] { "_MainTex", "_BaseMap", "_BaseColorMap" }) if (diff == null && src.HasProperty(prop)) diff = src.GetTexture(prop) as Texture2D;
+                foreach (var prop in new[] { "_BumpMap", "_NormalMap" }) if (nor == null && src.HasProperty(prop)) nor = src.GetTexture(prop) as Texture2D;
+            }
+            // Mixamo "ChNN_body", "ChNN_body1"... use UDIM-style tiles ChNN_1001, ChNN_1002...
+            var mm = BodyRx.Match(mname);
+            if (mm.Success && tileOf.TryGetValue(mname, out int tile))
+            {
+                string pre = $"ch{mm.Groups[1].Value}_{tile}_";
+                string F(string suf) => texs.FirstOrDefault(f => Path.GetFileName(f).ToLowerInvariant().StartsWith(pre) && Path.GetFileNameWithoutExtension(f).ToLowerInvariant().EndsWith(suf));
+                if (diff == null) diff = T(F("diffuse"));
+                if (nor == null) nor = T(F("normal"));
+            }
+            if (diff == null) diff = T(Find("diffuse", "albedo", "basecolor", "_color"));
+            if (nor == null) nor = T(Find("normal"));
+            if (nor != null)
+            {
+                var ti = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(nor));
+                if (ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; ti.SaveAndReimport(); }
+            }
+            if (diff == null && src != null && src.mainTexture is Texture2D mt) diff = mt;
+            if (diff) { m.SetTexture("_BaseMap", diff); m.mainTexture = diff; }
+            m.SetColor("_BaseColor", diff ? Color.white : (src != null ? src.color : Color.gray));
+            if (nor) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
+            bool visor = mname.ToLowerInvariant().Contains("visor") || mname.ToLowerInvariant().Contains("glass") || mname.ToLowerInvariant().Contains("spec");
+            m.SetFloat("_Smoothness", visor ? 0.85f : 0.32f);
+            m.SetFloat("_Metallic", visor ? 0.4f : 0f);
+            bool transparentish = mname.ToLowerInvariant().Contains("lash") || mname.ToLowerInvariant().Contains("brow") || mname.ToLowerInvariant().Contains("hair");
+            if (transparentish)
+            {
+                m.SetFloat("_AlphaClip", 1); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cutoff", 0.4f);
+            }
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", Color.black);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // ------------------------------------------------------------------ weapons
+        class GunSpec { public string model, src; public float length; public bool twoHanded; public bool polyhaven; }
+
+        static void Weapons()
+        {
+            var specs = new List<GunSpec>();
+            // model, length (m), two-handed — mirrors WeaponData.All
+            var table = new (string, float, bool)[] { ("Pistol_1", 0.23f, false), ("Pistol_4", 0.27f, false), ("SubmachineGun_1", 0.6f, true), ("SubmachineGun_3", 0.55f, true),
+                ("AssaultRifle_1", 0.92f, true), ("AssaultRifle2_1", 0.9f, true), ("Bullpup_1", 0.75f, true), ("Shotgun_1", 1.0f, true), ("Shotgun_3", 1.0f, true),
+                ("AssaultRifle2_3", 1.05f, true), ("SniperRifle_1", 1.15f, true), ("SniperRifle_3", 1.1f, true) };
+            foreach (var (m, len, two) in table)
+                specs.Add(new GunSpec { model = m, src = $"Assets/ThirdParty/Weapons/Quaternius/{m}.fbx", length = len, twoHanded = two });
+            var silencer = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ThirdParty/Weapons/Quaternius/Accessories/Silencer_1.fbx");
+            var scope = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ThirdParty/Weapons/Quaternius/Accessories/Scope_2.fbx");
+            foreach (var s in specs.GroupBy(x => x.model).Select(g => g.First()))
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(s.src);
+                if (model == null) { Debug.LogWarning("SETUP missing gun " + s.src); continue; }
+                var root = new GameObject(s.model);
+                var inst = (GameObject)Object.Instantiate(model);
+                inst.name = "Mesh";
+                ReMaterial(inst);
+                // Find barrel axis from mesh vertices in root space.
+                var verts = new List<Vector3>();
+                foreach (var mf in inst.GetComponentsInChildren<MeshFilter>())
+                    foreach (var v in mf.sharedMesh.vertices) verts.Add(mf.transform.TransformPoint(v));
+                var b = new Bounds(verts[0], Vector3.zero); foreach (var v in verts) b.Encapsulate(v);
+                int axis = b.size.x >= b.size.y && b.size.x >= b.size.z ? 0 : b.size.z >= b.size.y ? 2 : 1;
+                int upAxis = axis == 1 ? 2 : (b.size.y >= (axis == 0 ? b.size.z : b.size.x) ? 1 : (axis == 0 ? 2 : 0));
+                // Muzzle end: the end whose last 8% slice has the smaller cross-section height.
+                float min = b.min[axis], max = b.max[axis], len = max - min;
+                float hMin = Spread(verts, axis, upAxis, min, min + len * 0.08f), hMax = Spread(verts, axis, upAxis, max - len * 0.08f, max);
+                float dirSign = hMax < hMin ? 1 : -1; // +axis is forward when the max end is thinner
+                // Up direction: grip hangs down -> more vertex mass far from the barrel line on the "down" side.
+                Vector3 fwd = Vector3.zero; fwd[axis] = dirSign;
+                Vector3 up = Vector3.zero; up[upAxis] = 1;
+                float barrelLine = Median(verts.Select(v => v[upAxis]).ToList());
+                float above = verts.Count(v => v[upAxis] > barrelLine + b.size[upAxis] * 0.25f), below = verts.Count(v => v[upAxis] < barrelLine - b.size[upAxis] * 0.25f);
+                if (above > below) up = -up;
+                var rot = Quaternion.Inverse(Quaternion.LookRotation(fwd, up));
+                inst.transform.SetParent(root.transform, false);
+                inst.transform.localRotation = rot * inst.transform.localRotation;
+                inst.transform.localPosition = rot * inst.transform.localPosition;
+                float scale = s.length / len;
+                inst.transform.localScale *= scale;
+                inst.transform.localPosition *= scale;
+                // Recompute bounds in root space (forward = +Z, up = +Y).
+                var rb = new Bounds(); bool first = true;
+                foreach (var r in inst.GetComponentsInChildren<Renderer>()) { if (first) { rb = r.bounds; first = false; } else rb.Encapsulate(r.bounds); }
+                // Handle (right hand) at 30% from the rear for long guns, 25% for pistols, slightly below the barrel line.
+                float rear = rb.min.z, front = rb.max.z, L = front - rear;
+                Vector3 handle = new Vector3(0, rb.center.y - rb.size.y * 0.12f, rear + L * (s.twoHanded ? 0.3f : 0.3f));
+                inst.transform.localPosition -= handle; // origin at the handle
+                rb.center -= handle;
+                AddPoint(root, "Handle", Vector3.zero);
+                AddPoint(root, "Muzzle", new Vector3(0, rb.max.y - rb.size.y * (s.twoHanded ? 0.3f : 0.2f), rb.max.z));
+                AddPoint(root, "Grip", s.twoHanded ? new Vector3(0, -0.02f, rb.min.z + L * 0.66f) : new Vector3(-0.03f, -0.03f, 0.02f));
+                if (silencer && s.model != "Shotgun_1" && s.model != "Shotgun_3")
+                {
+                    var sil = Object.Instantiate(silencer); sil.name = "Silencer"; ReMaterial(sil);
+                    FitAttachment(sil, root.transform, new Vector3(0, rb.max.y - rb.size.y * (s.twoHanded ? 0.3f : 0.2f), rb.max.z), s.twoHanded ? 0.22f : 0.14f, true);
+                    sil.SetActive(false);
+                }
+                if (scope && s.twoHanded)
+                {
+                    var sc = Object.Instantiate(scope); sc.name = "Scope"; ReMaterial(sc);
+                    FitAttachment(sc, root.transform, new Vector3(0, rb.max.y + 0.03f, rb.min.z + L * 0.42f), 0.22f, false);
+                    sc.SetActive(false);
+                }
+                var fs = GameObject.CreatePrimitive(PrimitiveType.Cube); fs.name = "FrontShield";
+                Object.DestroyImmediate(fs.GetComponent<Collider>());
+                fs.transform.SetParent(root.transform, false);
+                fs.transform.localPosition = new Vector3(0, 0.02f, s.twoHanded ? L * 0.45f : 0.12f);
+                fs.transform.localScale = s.twoHanded ? new Vector3(0.32f, 0.26f, 0.012f) : new Vector3(0.18f, 0.16f, 0.01f);
+                fs.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/steel.mat");
+                fs.SetActive(false);
+                foreach (var c in root.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                foreach (var r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+                PrefabUtility.SaveAsPrefabAsset(root, $"{Gen}/Weapons/{s.model}.prefab");
+                Object.DestroyImmediate(root);
+            }
+            Debug.Log("SETUP weapons " + specs.Count);
+        }
+
+        static void FitAttachment(GameObject att, Transform parent, Vector3 at, float length, bool alongFront)
+        {
+            att.transform.SetParent(parent, false);
+            var verts = new List<Vector3>();
+            foreach (var mf in att.GetComponentsInChildren<MeshFilter>()) foreach (var v in mf.sharedMesh.vertices) verts.Add(att.transform.InverseTransformPoint(mf.transform.TransformPoint(v)));
+            if (verts.Count == 0) return;
+            var b = new Bounds(verts[0], Vector3.zero); foreach (var v in verts) b.Encapsulate(v);
+            int axis = b.size.x >= b.size.y && b.size.x >= b.size.z ? 0 : b.size.z >= b.size.y ? 2 : 1;
+            Vector3 f = Vector3.zero; f[axis] = 1;
+            att.transform.localRotation = Quaternion.FromToRotation(f, Vector3.forward);
+            float scale = length / b.size[axis];
+            att.transform.localScale = Vector3.one * scale;
+            Vector3 c = att.transform.localRotation * (b.center * scale);
+            att.transform.localPosition = at - c + (alongFront ? Vector3.forward * length * 0.5f : Vector3.zero);
+        }
+
+        static float Spread(List<Vector3> v, int axis, int up, float a, float b)
+        {
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var p in v) if (p[axis] >= a && p[axis] <= b) { lo = Mathf.Min(lo, p[up]); hi = Mathf.Max(hi, p[up]); }
+            return hi > lo ? hi - lo : 0f;
+        }
+
+        static float Median(List<float> l) { l.Sort(); return l.Count == 0 ? 0 : l[l.Count / 2]; }
+
+        static void AddPoint(GameObject root, string n, Vector3 p) { var t = new GameObject(n).transform; t.SetParent(root.transform, false); t.localPosition = p; }
+
+        static void ReMaterial(GameObject go)
+        {
+            var gm = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/gunmetal.mat");
+            var gb = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/gunblack.mat");
+            var poly = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/polymer.mat");
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/gunwood.mat");
+            var glass = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/darkglass.mat");
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    string n = mats[i] ? mats[i].name.ToLowerInvariant() : "";
+                    mats[i] = n.Contains("wood") ? wood : n.Contains("glass") || n.Contains("lens") ? glass : n.Contains("black2") ? poly : n.Contains("black") ? gb : gm;
+                }
+                r.sharedMaterials = mats;
+            }
+        }
+
+        // ------------------------------------------------------------------ props
+        static void Props()
+        {
+            foreach (var dir in Directory.GetDirectories("Assets/ThirdParty/PolyHaven/Models"))
+            {
+                string id = Path.GetFileName(dir);
+                var fbx = Directory.GetFiles(dir, "*.fbx").FirstOrDefault();
+                if (fbx == null) continue;
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+                if (model == null) continue;
+                var go = (GameObject)Object.Instantiate(model);
+                go.name = id;
+                var texs = Directory.Exists(dir + "/textures") ? Directory.GetFiles(dir + "/textures").Where(f => !f.EndsWith(".meta")).ToArray() : new string[0];
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) mats[i] = PropMaterial(id, mats[i], texs);
+                    r.sharedMaterials = mats;
+                }
+                foreach (var c in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                var rs = go.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0)
+                {
+                    var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                    var bc = go.AddComponent<BoxCollider>();
+                    bc.center = go.transform.InverseTransformPoint(b.center);
+                    var sz = go.transform.InverseTransformVector(b.size);
+                    bc.size = new Vector3(Mathf.Abs(sz.x), Mathf.Abs(sz.y), Mathf.Abs(sz.z));
+                }
+                PrefabUtility.SaveAsPrefabAsset(go, $"{Gen}/Props/{id}.prefab");
+                Object.DestroyImmediate(go);
+            }
+            Debug.Log("SETUP props done");
+        }
+
+        static Material PropMaterial(string id, Material src, string[] texs)
+        {
+            string mname = src ? src.name : id;
+            string path = $"{Gen}/Props/{id}_{mname.Replace(':', '_').Replace('/', '_').Replace(' ', '_')}.mat";
+            var m = MakeMat(path);
+            string key = mname.ToLowerInvariant();
+            string Pick(params string[] suffix)
+            {
+                // Prefer textures that share the material's name, otherwise any with the suffix.
+                var cands = texs.Where(f => suffix.Any(s => Path.GetFileName(f).ToLowerInvariant().Contains(s))).ToList();
+                var named = cands.FirstOrDefault(f => Path.GetFileName(f).ToLowerInvariant().StartsWith(key));
+                return named ?? cands.OrderBy(f => f.Length).FirstOrDefault();
+            }
+            Texture2D T(string f) => f == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(f);
+            var diff = T(Pick("_diff")); var nor = T(Pick("_nor_gl")); var rough = T(Pick("_rough"));
+            var metal = T(Pick("_metal"));
+            if (diff) { m.SetTexture("_BaseMap", diff); m.mainTexture = diff; m.SetColor("_BaseColor", Color.white); }
+            else if (src) m.SetColor("_BaseColor", src.color);
+            if (nor) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
+            m.SetFloat("_Smoothness", rough != null && rough.name.EndsWith("jpg") ? 1f - AverageGray(rough, 0.6f) : 0.3f);
+            m.SetFloat("_Metallic", metal ? 0.6f : 0f);
+            var alpha = T(Pick("_alpha", "_opacity"));
+            if (alpha != null || key.Contains("leaf") || key.Contains("leaves") || key.Contains("fence"))
+            {
+                m.SetFloat("_AlphaClip", 1); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cutoff", 0.45f);
+                m.SetFloat("_Cull", 0);
+            }
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+    }
+}
