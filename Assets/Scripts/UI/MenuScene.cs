@@ -1,0 +1,98 @@
+using UnityEngine;
+
+namespace IBOfTwo
+{
+    /// Live 3D background for the main menu: both mercenaries in their masks at a night camp, rendered in-engine.
+    public class MenuScene : MonoBehaviour
+    {
+        Soldier ib, tsel;
+        int focus;
+        Vector3 camPos, camLook;
+        float t;
+
+        public static MenuScene Build()
+        {
+            var go = new GameObject("MenuScene");
+            var ms = go.AddComponent<MenuScene>();
+            ms.Make();
+            return ms;
+        }
+
+        void Make()
+        {
+            Kit.Begin(transform);
+            Kit.Ground(Vector3.zero, new Vector2(80, 80), "concrete_floor_02", 0.25f);
+            Kit.Container(new Vector3(-1.5f, 0, 5.5f), 8, "container_side");
+            Kit.Container(new Vector3(5.5f, 0, 4.5f), 70, "green_metal_rust");
+            Kit.Container(new Vector3(-1.5f, 2.6f, 5.6f), 3, "corrugated_iron_02");
+            Kit.Crate(new Vector3(0.9f, 0, 0.6f), 20, 0.9f);
+            Kit.CrateStack(new Vector3(-2.8f, 0, 2.2f), -10);
+            Kit.Prop("wooden_military_crate", new Vector3(1.9f, 0, 1.6f), 40);
+            Kit.Prop("Barrel_02", new Vector3(-0.7f, 0, 2.6f), 0);
+            Kit.Prop("old_tyre", new Vector3(3f, 0, 2.7f), 30);
+            Kit.Prop("flood_lights", new Vector3(4.5f, 0, 0.5f), -130);
+            Kit.Sandbags(new Vector3(-4f, 0, 0.5f), 70, 3f);
+            Kit.Sky("kloppenheim_02_puresky", 0.35f, 40, new Color(0.05f, 0.06f, 0.08f), 0.012f, 0.6f);
+            var sun = Kit.Sun(new Vector3(35, 210, 0), new Color(0.55f, 0.65f, 0.9f), 0.35f);
+            var fire = Kit.Lamp(new Vector3(-0.6f, 1.4f, 2.6f), new Color(1f, 0.55f, 0.2f), 9f, 3.5f, false, true);
+            fire.gameObject.AddComponent<Flicker>();
+            Kit.Lamp(new Vector3(4.3f, 3.2f, 0.8f), new Color(0.9f, 0.95f, 1f), 14f, 2.2f, true, false).transform.rotation = Quaternion.Euler(50, -110, 0);
+            Kit.Finish();
+            // Characters (no brains): IB sits on a crate, צל stands guard with his rifle.
+            ib = Soldier.Spawn(Profile.IB, Team.Players, new Vector3(0.9f, 0.9f, 0.6f), Quaternion.Euler(0, 200, 0));
+            ib.transform.SetParent(transform, true);
+            ib.SetScripted(true, 8); ib.scriptedNoGravity = true;
+            foreach (var w in ib.weapons) if (w?.model) w.model.gameObject.SetActive(false);
+            var lean = Instantiate(ib.weapons[0].model.gameObject, transform);
+            lean.SetActive(true); lean.transform.position = new Vector3(1.5f, 0.5f, 0.9f); lean.transform.rotation = Quaternion.Euler(-70, 160, 0);
+            tsel = Soldier.Spawn(Profile.Tsel, Team.Players, new Vector3(-0.8f, 0, 0.2f), Quaternion.Euler(0, 160, 0));
+            tsel.transform.SetParent(transform, true);
+            tsel.input.aimPoint = tsel.transform.position + new Vector3(0.6f, 0.4f, -10f);
+            tsel.aimPoint = tsel.input.aimPoint;
+            ApplyMasks();
+            Focus(0);
+            if (App.Cam != null) { App.Cam.cinematic = true; App.Cam.target = null; App.Cam.cam.fieldOfView = 40f; }
+            PostFx.I?.Grade(-15, 22, -15, 0.2f, 0.35f, new Color(0.95f, 0.95f, 1f));
+        }
+
+        public void ApplyMasks()
+        {
+            Mask.Attach(ib, SaveData.Current.maskIB);
+            Mask.Attach(tsel, SaveData.Current.maskTsel);
+        }
+
+        public void Focus(int f)
+        {
+            focus = f;
+            if (f == 0) { camPos = new Vector3(-2.6f, 1.55f, -3.4f); camLook = new Vector3(0.6f, 1.05f, 0.8f); }
+            else if (f == 1) { camPos = new Vector3(0.75f, 1.45f, -0.25f); camLook = new Vector3(0.95f, 1.6f, 0.65f); }
+            else { camPos = new Vector3(-0.95f, 1.75f, -0.75f); camLook = new Vector3(-0.8f, 1.7f, 0.2f); }
+            if (App.Cam != null) { App.Cam.cinematic = true; App.Cam.target = null; }
+        }
+
+        void LateUpdate()
+        {
+            if (App.Cam == null) return;
+            t += Time.unscaledDeltaTime;
+            var cam = App.Cam.transform;
+            Vector3 sway = new Vector3(Mathf.Sin(t * 0.21f) * 0.35f, Mathf.Sin(t * 0.17f) * 0.08f, 0) * (focus == 0 ? 1f : 0.1f);
+            cam.position = Vector3.Lerp(cam.position, camPos + sway, Time.unscaledDeltaTime * 2.5f);
+            var rot = Quaternion.LookRotation(camLook - cam.position);
+            cam.rotation = Quaternion.Slerp(cam.rotation, rot, Time.unscaledDeltaTime * 3f);
+            App.Cam.cam.fieldOfView = Mathf.Lerp(App.Cam.cam.fieldOfView, focus == 0 ? 42f : 30f, Time.unscaledDeltaTime * 3f);
+            if (tsel != null) { tsel.input.aimPoint = tsel.transform.position + new Vector3(Mathf.Sin(t * 0.3f) * 4f, 0.6f, -10f); tsel.aimPoint = tsel.input.aimPoint; }
+        }
+
+        void OnDestroy()
+        {
+            if (App.Cam != null) App.Cam.cinematic = false;
+        }
+    }
+
+    public class Flicker : MonoBehaviour
+    {
+        Light l; float baseI;
+        void Start() { l = GetComponent<Light>(); baseI = l.intensity; }
+        void Update() { l.intensity = baseI * (0.85f + Mathf.PerlinNoise(Time.time * 6f, 0) * 0.3f); }
+    }
+}

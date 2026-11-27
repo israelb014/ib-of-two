@@ -19,6 +19,7 @@ namespace IBOfTwo.EditorTools
         [MenuItem("IB of Two/Run Setup")]
         public static void Run()
         {
+            TmpEssentials();
             Dirs();
             ProjectConfig.Apply();
             AssetDatabase.SaveAssets();
@@ -31,6 +32,14 @@ namespace IBOfTwo.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("SETUP OK");
+        }
+
+        static void TmpEssentials()
+        {
+            if (AssetDatabase.IsValidFolder("Assets/TextMesh Pro")) return;
+            var pkg = Directory.GetFiles("Library/PackageCache", "TMP Essential Resources.unitypackage", SearchOption.AllDirectories).FirstOrDefault();
+            if (pkg != null) { AssetDatabase.ImportPackage(pkg, false); AssetDatabase.Refresh(); Debug.Log("SETUP TMP essentials imported"); }
+            else Debug.LogWarning("SETUP TMP essentials not found");
         }
 
         static void Dirs()
@@ -77,6 +86,45 @@ namespace IBOfTwo.EditorTools
             Solid("red", new Color(0.6f, 0.08f, 0.06f), 0.4f, 0f);
             Solid("darkglass", new Color(0.06f, 0.08f, 0.1f), 0.92f, 0.5f);
             Solid("lamp", new Color(1f, 0.9f, 0.7f), 0.5f, 0f, true);
+            // Runtime templates (keep shaders + variants in the build).
+            var lit = MakeMat(Gen + "/Mat/lit.mat"); lit.SetFloat("_Smoothness", 0.3f); EditorUtility.SetDirty(lit);
+            var mask = MakeMat(Gen + "/Mat/mask.mat");
+            mask.SetFloat("_AlphaClip", 1); mask.EnableKeyword("_ALPHATEST_ON"); mask.SetFloat("_Cutoff", 0.5f); mask.SetFloat("_Cull", 0);
+            mask.EnableKeyword("_EMISSION"); mask.SetColor("_EmissionColor", Color.black); mask.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; EditorUtility.SetDirty(mask);
+            FxMat("fx_add", "Universal Render Pipeline/Particles/Unlit", true);
+            FxMat("fx_alpha", "Universal Render Pipeline/Particles/Unlit", false);
+            var ul = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/unlit.mat");
+            if (ul == null) { ul = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(ul, Gen + "/Mat/unlit.mat"); }
+            // Skyboxes from Poly Haven HDRIs.
+            if (!AssetDatabase.IsValidFolder(Gen + "/Sky")) Directory.CreateDirectory(Gen + "/Sky");
+            AssetDatabase.Refresh();
+            foreach (var f in Directory.GetFiles("Assets/ThirdParty/PolyHaven/HDRI", "*.hdr"))
+            {
+                var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(f);
+                if (cube == null) continue;
+                string id = Path.GetFileNameWithoutExtension(f).Replace("_2k", "");
+                string path = Gen + "/Sky/" + id + ".mat";
+                var sm = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (sm == null) { sm = new Material(Shader.Find("Skybox/Cubemap")); AssetDatabase.CreateAsset(sm, path); }
+                sm.SetTexture("_Tex", cube); sm.SetFloat("_Exposure", 1f);
+                EditorUtility.SetDirty(sm);
+            }
+        }
+
+        static void FxMat(string id, string shader, bool additive)
+        {
+            string path = Gen + "/Mat/" + id + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, path); }
+            m.shader = Shader.Find(shader);
+            m.SetFloat("_Surface", 1); m.SetFloat("_Blend", additive ? 2 : 0);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            m.SetInt("_ZWrite", 0);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = 3000;
+            EditorUtility.SetDirty(m);
         }
 
         static Material Solid(string id, Color c, float smooth, float metal, bool emissive = false)
