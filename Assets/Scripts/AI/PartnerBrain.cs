@@ -170,6 +170,21 @@ namespace IBOfTwo
         void Fight(ref SoldierInput inp, Soldier enemy)
         {
             target = enemy;
+            if (soldier.lockMove)
+            {
+                // Back-to-back: rotate and shoot, nothing else. Prefer enemies in this soldier's half.
+                Soldier best = enemy; float bs = float.MinValue;
+                foreach (var o in Soldier.All)
+                {
+                    if (o.team == soldier.team || o.IsDead || !LineOfSight(soldier.EyePos, o)) continue;
+                    float sc = -Vector3.Distance(o.transform.position, transform.position) * 0.05f;
+                    if (soldier.Partner != null) sc += Vector3.Dot((o.transform.position - transform.position).normalized, (transform.position - soldier.Partner.transform.position).normalized) * 2f;
+                    if (sc > bs) { bs = sc; best = o; }
+                }
+                AimAndFire(ref inp, best, accuracy, true);
+                inp.aim = true;
+                return;
+            }
             Vector3 anchor = Anchor();
             if (lead && Mission.Current != null)
             {
@@ -180,12 +195,21 @@ namespace IBOfTwo
             }
             bool imGhost = soldier.playerIndex >= 0 && Aggro.IsGhost(soldier.playerIndex);
             bool flank = aggressive && imGhost && !lead;
+            bool heavyFront = (enemy.profile.kind == EnemyKind.Heavy || enemy.profile.kind == EnemyKind.Boss) && Vector3.Dot(enemy.transform.forward, (transform.position - enemy.transform.position).normalized) > 0.35f;
+            if (heavyFront)
+            {
+                flank = true;
+                // Grenades ignore armor.
+                if (soldier.grenades > 0 && Time.time > nextGrenade && Vector3.Distance(transform.position, enemy.transform.position) < 24f)
+                { inp.aimPoint = enemy.transform.position; inp.grenade = true; nextGrenade = Time.time + 9f; Say(Callouts.Grenade, 4f); return; }
+            }
             bool needCover = cover == null || !cover.Protects(enemy.transform.position) || Vector3.Distance(cover.pos, anchor) > (order == Order.Hold ? 4f : 12f);
             if (needCover && Time.time > nextThink)
             {
                 nextThink = Time.time + 1.2f;
                 float range = order == Order.Hold ? 5f : flank ? 16f : 10f;
-                var cp = FindCover(enemy.transform.position, anchor, range, 5f, 40f, flank, Leader != null ? Leader.transform.position : transform.position);
+                Vector3 flankRef = heavyFront ? enemy.transform.position + enemy.transform.forward * 10f : (Leader != null ? Leader.transform.position : transform.position);
+                var cp = FindCover(enemy.transform.position, anchor, heavyFront ? 16f : range, 5f, 40f, flank, flankRef);
                 if (cp != null) { Reserve(cp); if (flank) Say(Callouts.Flank, 12f); }
                 else ReleaseCover();
             }
@@ -229,7 +253,7 @@ namespace IBOfTwo
                 nav.SetDest(g);
                 inp.move = nav.Steer(0.8f);
                 inp.sprint = nav.Remaining > 12f && Time.time - lastSeenEnemy > 6f;
-                if (soldier.InCover) inp.move += soldier.coverNormal;
+                if (soldier.InCover && inp.move.sqrMagnitude > 0.05f) soldier.LeaveCover();
                 inp.aimPoint = transform.position + (inp.move.sqrMagnitude > 0.01f ? inp.move.normalized : transform.forward) * 10f + Vector3.up * 1.5f;
                 if (soldier.Current != null && soldier.Current.ammo < soldier.Current.st.mag * 0.5f) inp.reload = true;
                 return;
@@ -252,7 +276,7 @@ namespace IBOfTwo
                 nav.SetDest(want);
                 inp.move = nav.Steer(1.2f);
                 inp.sprint = dist > 8f || l.sprinting;
-                if (soldier.InCover) inp.move += soldier.coverNormal;
+                if (soldier.InCover && inp.move.sqrMagnitude > 0.05f) soldier.LeaveCover();
             }
             if (l.crouched && !soldier.crouched && order == Order.Follow || !l.crouched && soldier.crouched) inp.crouch = true;
             inp.aimPoint = transform.position + (inp.move.sqrMagnitude > 0.05f ? inp.move.normalized : l.transform.forward) * 10f + Vector3.up * 1.5f;
@@ -281,7 +305,7 @@ namespace IBOfTwo
                 nav.SetDest(buddy.transform.position);
                 inp.move = nav.Steer(1.0f);
                 inp.sprint = dist > 4f;
-                if (soldier.InCover) inp.move += soldier.coverNormal;
+                if (soldier.InCover && inp.move.sqrMagnitude > 0.05f) soldier.LeaveCover();
                 return;
             }
             bool exposed = threat != null && Vector3.Distance(threat.transform.position, buddy.transform.position) < 22f && LineOfSight(threat.EyePos, buddy);
@@ -314,7 +338,7 @@ namespace IBOfTwo
                 nav.SetDest(dest);
                 inp.move = nav.Steer(t.followBehind ? 0.3f : t.tol * 0.7f);
                 inp.sprint = t.sprint && d > 4f;
-                if (soldier.InCover) inp.move += soldier.coverNormal;
+                if (soldier.InCover && inp.move.sqrMagnitude > 0.05f) soldier.LeaveCover();
                 if (d <= t.tol) inp.move = Vector3.zero;
             }
             if (d <= t.tol) t.arrived = true;

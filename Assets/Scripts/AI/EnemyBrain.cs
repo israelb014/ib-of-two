@@ -20,6 +20,35 @@ namespace IBOfTwo
         bool flanking;
         public static int Alerts;
         public bool dummy;
+        public bool rush;                 // walk at the targets and shoot (back-to-back, stalemate breaker)
+        float lastSawTarget;
+        public float unreachableSince = -1;
+
+        LineRenderer laser;
+
+        void LateUpdate()
+        {
+            if (soldier == null || App.Headless) return;
+            bool on = soldier.profile.kind == EnemyKind.Sniper && !soldier.IsDead && mode == Mode.Combat && target != null && soldier.Current != null;
+            if (on && laser == null)
+            {
+                laser = new GameObject("laser").AddComponent<LineRenderer>();
+                laser.transform.SetParent(transform, false);
+                laser.sharedMaterial = Res.Unlit(new Color(1f, 0.1f, 0.05f, 0.6f), true);
+                laser.positionCount = 2; laser.startWidth = 0.015f; laser.endWidth = 0.01f;
+                laser.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            if (laser != null)
+            {
+                laser.enabled = on;
+                if (on)
+                {
+                    Vector3 a = soldier.Current.muzzle.position, b = soldier.aimPoint;
+                    if (Physics.Linecast(a, b, out var hit, ~0, QueryTriggerInteraction.Ignore)) b = hit.point;
+                    laser.SetPosition(0, a); laser.SetPosition(1, b);
+                }
+            }
+        }
 
         void Start()
         {
@@ -128,6 +157,19 @@ namespace IBOfTwo
             }
             if (target == null) { inp.aimPoint = transform.position + transform.forward * 10f; return; }
             var kind = soldier.profile.kind;
+            if (lastSawTarget == 0) lastSawTarget = Time.time;
+            if (LineOfSight(soldier.EyePos, target)) lastSawTarget = Time.time;
+            bool stale = Time.time - lastSawTarget > (holdPosition ? 45f : 22f);
+            if (stale && nav.hasDest && !nav.pathValid) { if (unreachableSince < 0) unreachableSince = Time.time; }
+            else if (!stale) unreachableSince = -1;
+            if (rush || stale)
+            {
+                float d0 = Vector3.Distance(transform.position, target.transform.position);
+                if (soldier.InCover) soldier.LeaveCover();
+                if (d0 > 7f || !LineOfSight(soldier.EyePos, target)) { nav.SetDest(target.transform.position); inp.move = nav.Steer(4f) * (rush ? 0.75f : 1f); }
+                AimAndFire(ref inp, target, soldier.profile.accuracy * Diff.EnemyAccuracy * (rush ? 0.6f : 0.9f), d0 < 30f);
+                return;
+            }
             float dist = Vector3.Distance(transform.position, target.transform.position);
             bool ghostTarget = target.playerIndex >= 0 && Aggro.IsGhost(target.playerIndex) && dist > 6f;
             float acc = soldier.profile.accuracy * Diff.EnemyAccuracy * (ghostTarget ? 0.4f : 1f);
@@ -191,7 +233,7 @@ namespace IBOfTwo
             inp.faceAim = true;
             if (soldier.profile.kind == EnemyKind.Boss && soldier.grenades > 0 && Time.time > nextGrenade && dist > 6f && dist < 24f)
             {
-                nextGrenade = Time.time + Random.Range(7f, 11f);
+                nextGrenade = Time.time + Random.Range(11f, 15f);
                 inp.aimPoint = target.transform.position; inp.grenade = true; GameEvents.Raise("grenade_incoming");
             }
             if (dist < 2.2f && Random.value < 0.02f) inp.melee = true;

@@ -53,10 +53,10 @@ namespace IBOfTwo
             Lamp(V(-6, 200)); Lamp(V(6, 225));
             // Ship deck (raised) at the end of the pier
             Kit.Box(V(0, 262), new Vector3(30, 3f, 26), "metal_plate", 0, CoverKind.None, 0.3f, null, "deck");
-            Kit.Ramp(V(0, 246, 0), V(0, 250.8f, 3f), 7, "metal_grate_rusty");
+            Kit.Ramp(V(0, 239.5f, 0), V(0, 249.3f, 3f), 7, "metal_grate_rusty");
             Kit.Box(V(0, 268, 3f), new Vector3(10, 4, 8), "blue_metal_plate", 0, CoverKind.High, 0.3f, null, "bridge");
             for (int i = 0; i < 4; i++) Kit.Crate(V(-9 + i * 6, 258, 3f), i * 15, 1.2f);
-            Kit.Ramp(V(10, 270, 3f), V(10, 282, 0f), 5, "metal_grate_rusty");
+            Kit.Ramp(V(10, 274.7f, 3f), V(10, 284.5f, 0f), 5, "metal_grate_rusty");
             // E: warehouse
             Kit.Building(V(0, 296), 34, 22, 6f, "corrugated_iron_02", "corrugated_iron_02", "hangar_concrete_floor", new Kit.Door(2, 0.8f, 4f), new Kit.Door(0, 0.5f, 3f));
             CoverField(V(0, 296), new Vector2(28, 16), 6f, "harbor");

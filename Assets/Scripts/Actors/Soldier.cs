@@ -44,6 +44,7 @@ namespace IBOfTwo
         public Vector3 coverNormal, coverPoint;
         public bool coverLow;
         public float coverLean;          // -1/0/1 while popping out
+        float coverY;
         float coverPush, leaveTimer;
         public CoverPoint aiCover;
 
@@ -64,6 +65,7 @@ namespace IBOfTwo
         public int deathIdx;
         public bool invulnerable, ignoredByEnemies;
         public float damageTakenMul = 1f;
+        public float minHealth;          // > 0: cannot go down (back-to-back)
 
         public float HeadHeight => rig != null && rig.head != null ? rig.head.position.y : transform.position.y + 1.65f * profile.scale;
         public Vector3 Center => transform.position + Vector3.up * (IsDowned ? 0.35f : crouched || (state == SoldierState.Cover && coverLow && coverLean == 0) ? 0.75f : 1.15f) * profile.scale;
@@ -176,9 +178,18 @@ namespace IBOfTwo
                 case SoldierState.Scripted: ApplyGravityOnly(dt); break;
             }
             UpdateActions();
+            GroundGuard();
             if (Current != null) Current.kick = Mathf.MoveTowards(Current.kick, 0, dt * 6f);
             rig?.Tick(this);
+            if (playerIndex >= 0 && App.AutoPlay && Mathf.Abs(transform.position.y - lastY) > 2.5f && lastY > -999f)
+                Debug.Log($"TEST JUMP {name} {lastY:0.0}->{transform.position.y:0.0} at {transform.position} state={state} prevState={prevState} cover={(coverSurface ? coverSurface.name + "@" + coverSurface.transform.position + " top=" + coverSurface.top : "-")} aiCover={(aiCover != null ? aiCover.pos.ToString() : "-")} vel={vel} vy={vy}");
+            if (playerIndex >= 0 && App.AutoPlay && Mathf.Abs(transform.position.y - lastLoggedY) > 1.5f && System.Array.IndexOf(App.Args, "-tracey") >= 0)
+            { Debug.Log($"TEST Y {name} {lastLoggedY:0.0}->{transform.position.y:0.0} at {transform.position} state={state} grounded={Controller.isGrounded} vel={vel}"); lastLoggedY = transform.position.y; }
+            lastY = transform.position.y; prevState = state;
         }
+        float lastY = -1000f, lastLoggedY; SoldierState prevState;
+
+        void GroundGuard() { }
 
         bool CanAct => !reloading && Time.time > actionUntil && !throwPending && !meleePending;
 
@@ -259,6 +270,9 @@ namespace IBOfTwo
                 if (team == Team.Enemies) spread = spread * 1.6f + (1f - profile.accuracy * Diff.EnemyAccuracy) * 6f;
                 if (state == SoldierState.Cover && coverLean == 0 && !aiming) spread *= 3.2f; // blind fire
                 float mul = Aggro.OverkillActive && team == Team.Players ? 2f : 1f;
+                if (team == Team.Enemies && w.data.kind == WeaponKind.Sniper) mul *= 0.45f;
+                if (team == Team.Enemies && w.data.kind == WeaponKind.Shotgun) mul *= 0.8f;
+                if (team == Team.Enemies && w.data.kind == WeaponKind.LMG) mul *= 0.6f;
                 if (team == Team.Players && playerIndex == 1 && !IsHumanControlled) mul *= 0.9f;
                 if (w.Fire(this, aimPoint, spread, mul, infinite || team == Team.Enemies && w.data.slot == WeaponSlot.Primary && false))
                 {
@@ -339,6 +353,7 @@ namespace IBOfTwo
                 return;
             }
             bool pressed = input.cover;
+            if (!pressed && !IsHumanControlled) return; // bots take cover deliberately (takeCover / cover)
             if (!pressed && mv.sqrMagnitude < 0.25f) { coverPush = 0; return; }
             Vector3 dir = pressed ? (mv.sqrMagnitude > 0.1f ? mv.normalized : transform.forward) : mv.normalized;
             float range = pressed ? 2.2f : 0.85f;
@@ -363,7 +378,7 @@ namespace IBOfTwo
         {
             if (shield != null || cs == null) return;
             state = SoldierState.Cover;
-            coverSurface = cs; coverNormal = normal; coverPoint = pos; coverLow = cs.low;
+            coverSurface = cs; coverNormal = normal; coverPoint = pos; coverLow = cs.low; coverY = transform.position.y;
             coverLean = 0; leaveTimer = 0; crouched = false; sprinting = false;
             if (aiCover != null && aiCover.occupant == this) aiCover.occupant = null;
             aiCover = cp; if (cp != null) cp.occupant = this;
@@ -382,6 +397,14 @@ namespace IBOfTwo
         void UpdateCover(float dt)
         {
             if (coverSurface == null) { LeaveCover(); return; }
+            if (transform.position.y > coverY + 0.5f)
+            {
+                // PhysX CCT can climb a box edge while pressed against it; cover never changes height.
+                LeaveCover();
+                Teleport(new Vector3(transform.position.x, coverY, transform.position.z) + coverNormal * 0.3f, transform.rotation);
+                GameEvents.Raise("ground_guard");
+                return;
+            }
             aiming = input.aim;
             Vector3 mv = Vector3.ClampMagnitude(input.move, 1f);
             Vector3 along = Vector3.Cross(Vector3.up, coverNormal).normalized;
@@ -502,6 +525,7 @@ namespace IBOfTwo
 
             if (IsDowned) { bleed -= dmg * 0.05f; return; }
             health -= dmg;
+            if (minHealth > 0 && health < minHealth) health = minHealth;
             if (IsHumanControlled) { App.Rumble(Mathf.Clamp01(dmg / 25f), 0.15f); App.Hurt(dmg); }
             brain?.SendMessage("OnDamaged", from, SendMessageOptions.DontRequireReceiver);
             if (health <= 0)
@@ -674,6 +698,7 @@ namespace IBOfTwo
 
         public void Teleport(Vector3 pos, Quaternion rot)
         {
+            if (playerIndex >= 0 && App.AutoPlay && Mathf.Abs(pos.y - transform.position.y) > 2.5f) Debug.Log("TEST TELEPORT " + name + " " + transform.position + " -> " + pos + "\n" + StackTraceUtility.ExtractStackTrace());
             Controller.enabled = false;
             transform.SetPositionAndRotation(pos, rot);
             Controller.enabled = true;

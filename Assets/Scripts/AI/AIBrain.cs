@@ -37,8 +37,9 @@ namespace IBOfTwo
             if (NavMesh.SamplePosition(from, out var a, 2f, NavMesh.AllAreas)) from = a.position;
             Vector3 to = dest;
             if (NavMesh.SamplePosition(to, out var b, 3f, NavMesh.AllAreas)) to = b.position;
-            pathValid = NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path) && path.status != NavMeshPathStatus.PathInvalid;
-            corners = pathValid ? path.corners : new[] { from, dest };
+            bool any = NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path) && path.status != NavMeshPathStatus.PathInvalid;
+            pathValid = any && path.status == NavMeshPathStatus.PathComplete;
+            corners = any && path.corners.Length > 0 ? path.corners : new[] { from, dest };
             idx = corners.Length > 1 ? 1 : 0;
         }
 

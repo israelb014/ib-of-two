@@ -205,6 +205,7 @@ namespace IBOfTwo
         public Soldier Enemy(EnemyKind k, Vector3 pos, float yaw, EnemyBrain.Mode mode = EnemyBrain.Mode.Combat, int variant = -1, bool hold = false)
         {
             bool dummy = variant == -2;
+            pos = ValidSpawn(pos);
             var p = Profile.Enemy(k, variant < 0 ? Random.Range(0, 8) : variant);
             if (dummy) { p.health = 30; p.grenades = 0; }
             var s = Soldier.Spawn(p, Team.Enemies, pos, Quaternion.Euler(0, yaw, 0));
@@ -218,5 +219,25 @@ namespace IBOfTwo
         }
 
         public static Vector3 V(float x, float z, float y = 0) => new Vector3(x, y, z);
+
+        /// Moves a spawn point onto the NavMesh where a path to the players exists (never inside sealed geometry).
+        public static Vector3 ValidSpawn(Vector3 pos)
+        {
+            var ib = Soldier.Players[0];
+            Vector3 goal = ib != null ? ib.transform.position : pos;
+            UnityEngine.AI.NavMesh.SamplePosition(goal, out var g, 3f, UnityEngine.AI.NavMesh.AllAreas);
+            var path = new UnityEngine.AI.NavMeshPath();
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = Vector3.Lerp(pos, goal, i * 0.1f);
+                if (UnityEngine.AI.NavMesh.SamplePosition(p, out var hit, 3f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - p.y) < 1.6f)
+                {
+                    if (ib == null || g.hit && UnityEngine.AI.NavMesh.CalculatePath(hit.position, g.position, UnityEngine.AI.NavMesh.AllAreas, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete)
+                        return hit.position;
+                    if (Mathf.Abs(hit.position.y - pos.y) > 1.5f) continue;
+                }
+            }
+            return pos;
+        }
     }
 }

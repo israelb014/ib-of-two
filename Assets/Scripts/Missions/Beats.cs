@@ -105,6 +105,7 @@ namespace IBOfTwo
         readonly List<Soldier> alive = new List<Soldier>();
         int next; float waveTimer;
         public bool music = true;
+        public System.Action<Soldier> onSpawn;
         public Fight(string obj, Vector3 advance, params Wave[] w) { objective = obj; this.advance = advance; waves.AddRange(w); }
 
         public override void Start(Mission m)
@@ -116,6 +117,10 @@ namespace IBOfTwo
         public override bool Tick(Mission m)
         {
             alive.RemoveAll(s => s == null || s.IsDead);
+            // Safety net: enemies stuck somewhere unreachable and unseen are quietly removed.
+            for (int i = alive.Count - 1; i >= 0; i--)
+                if (alive[i].brain is EnemyBrain eb && eb.unreachableSince > 0 && Time.time - eb.unreachableSince > 40f)
+                { GameEvents.Raise("enemy_culled"); UnityEngine.Object.Destroy(alive[i].gameObject); alive.RemoveAt(i); }
             if (next < waves.Count && alive.Count <= waves[next].whenAliveAtMost)
             {
                 waveTimer += Time.deltaTime;
@@ -126,6 +131,7 @@ namespace IBOfTwo
                         var e = m.Enemy(sp.kind, sp.pos, sp.yaw, sp.mode, sp.variant, sp.hold);
                         if (sp.patrol != null) (e.brain as EnemyBrain).patrol = sp.patrol;
                         alive.Add(e);
+                        onSpawn?.Invoke(e);
                     }
                     next++; waveTimer = 0;
                 }
@@ -225,7 +231,8 @@ namespace IBOfTwo
                     UnityEngine.Object.Destroy(ropeObj.GetComponent<Collider>());
                     ropeObj.transform.SetParent(m.dyn, false);
                     float h = rope.y - boost.y;
-                    ropeObj.transform.position = new Vector3(rope.x, boost.y + h * 0.5f, rope.z) + Quaternion.Euler(0, yaw, 0) * Vector3.back * 0.25f;
+                    Vector3 hang = Hang();
+                    ropeObj.transform.position = new Vector3(hang.x, boost.y + h * 0.5f, hang.z);
                     ropeObj.transform.localScale = new Vector3(0.05f, h * 0.5f, 0.05f);
                     ropeObj.GetComponent<Renderer>().sharedMaterial = Kit.M("rope");
                     IB.SetScripted(true, 2);
@@ -236,7 +243,7 @@ namespace IBOfTwo
                     timer += Time.deltaTime;
                     {
                         float t = Mathf.Clamp01(timer / 2.2f);
-                        Vector3 bottom = new Vector3(rope.x, boost.y, rope.z) + Quaternion.Euler(0, yaw, 0) * Vector3.back * 0.5f;
+                        Vector3 bottom = Hang() + Quaternion.Euler(0, yaw, 0) * Vector3.back * 0.45f; bottom.y = boost.y;
                         Vector3 p = Vector3.Lerp(bottom, rope + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 0.8f, t);
                         Tsel.Teleport(p, Quaternion.Euler(0, yaw, 0));
                         if (t >= 1f) { IB.SetScripted(false); Tsel.SetScripted(false); Bot(Tsel)?.Let(b => b.task = null); if (App.AutoPlay) Bot(IB)?.Let(b => b.task = null); phase = 6; }
@@ -244,6 +251,15 @@ namespace IBOfTwo
                     return false;
             }
             return true;
+        }
+
+        /// Point on the wall face below the rope spot (the wall is ~1.3 m in front of the boost spot).
+        Vector3 Hang()
+        {
+            Vector3 fwd = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            Vector3 face = boost + fwd * 1.25f;
+            Vector3 p = new Vector3(rope.x, boost.y, rope.z);
+            return p - fwd * Vector3.Dot(p - face, fwd);
         }
 
         public override void End(Mission m)
@@ -264,7 +280,7 @@ namespace IBOfTwo
         public BackToBack(Vector3 c, float yaw, params Wave[] waves)
         {
             center = c; this.yaw = yaw; objective = "גב אל גב! חסלו את כולם";
-            fight = new Fight(objective, c, waves) { music = false };
+            fight = new Fight(objective, c, waves) { music = false, onSpawn = e => { if (e.brain is EnemyBrain eb) eb.rush = true; } };
         }
 
         public override void Start(Mission m)
@@ -274,6 +290,7 @@ namespace IBOfTwo
             Tsel.ResetForCheckpoint(center - Quaternion.Euler(0, yaw, 0) * Vector3.forward * 0.45f, Quaternion.Euler(0, yaw + 180, 0));
             IB.lockMove = Tsel.lockMove = true;
             IB.damageTakenMul = Tsel.damageTakenMul = 0.35f;
+            IB.minHealth = Tsel.minHealth = 5f;
             foreach (var w in IB.weapons) if (w != null) w.ammo = w.st.mag;
             if (App.Cam) { App.Cam.backToBack = true; App.Cam.SnapBehind(IB); }
             slowUntil = Time.unscaledTime + 9f;
@@ -298,8 +315,8 @@ namespace IBOfTwo
         {
             if (!started) return;
             started = false;
-            if (IB) { IB.lockMove = false; IB.damageTakenMul = 1f; }
-            if (Tsel) { Tsel.lockMove = false; Tsel.damageTakenMul = 1f; }
+            if (IB) { IB.lockMove = false; IB.damageTakenMul = 1f; IB.minHealth = 0; }
+            if (Tsel) { Tsel.lockMove = false; Tsel.damageTakenMul = 1f; Tsel.minHealth = 0; }
             if (App.Cam) App.Cam.backToBack = false;
             App.SetSlowMo(1f);
             Sfx.Music(m.calmMusic, 3f);
@@ -468,7 +485,7 @@ namespace IBOfTwo
             }
             if (App.AutoPlay && !partnerCarries && carrier == null && Bot(IB)?.task != null && Bot(IB).task.arrived && FlatDist(IB.transform.position, shield.transform.position) < 2f) IB.PickShield(shield);
             bool reached = carrier != null && FlatDist(carrier.transform.position, end) < 3f;
-            return done && (reached || fight.Alive == 0 && carrier == null);
+            return reached && (done || fight.Alive <= 2) || done && carrier == null;
         }
 
         public override void End(Mission m)
@@ -548,8 +565,8 @@ namespace IBOfTwo
             adds.Tick(m);
             if (boss == null || boss.IsDead) { Hud.Boss(null); return adds.Alive == 0; }
             float h = boss.Health01;
-            if (phase == 0 && h < 0.66f) { phase = 1; Subtitles.Say("הקולונל", "זה הכול? תגבורת, אליי!"); SpawnAdds(m, 3); }
-            if (phase == 1 && h < 0.33f) { phase = 2; Subtitles.Say("צל", "הוא כמעט גמור! תמשוך אותו, אני מאגף!"); SpawnAdds(m, 4); boss.damageTakenMul = 1.15f; }
+            if (phase == 0 && h < 0.66f) { phase = 1; Subtitles.Say("הקולונל", "זה הכול? תגבורת, אליי!"); SpawnAdds(m, 2); }
+            if (phase == 1 && h < 0.33f) { phase = 2; Subtitles.Say("צל", "הוא כמעט גמור! תמשוך אותו, אני מאגף!"); SpawnAdds(m, 3); boss.damageTakenMul = 1.2f; }
             return false;
         }
 

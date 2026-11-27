@@ -97,7 +97,7 @@ namespace IBOfTwo
                 Door door = null; foreach (var dd in doors) if (dd.side == s) door = dd;
                 Wall(sides[s][0], sides[s][1], h, t, wallMat, door != null ? door.at : -1, door != null ? door.width : 0);
             }
-            if (roofMat != null) Box(c + Vector3.up * h, new Vector3(w + 0.4f, 0.25f, d + 0.4f), roofMat, 0, CoverKind.None, 0.5f, null, "roof");
+            if (roofMat != null) Box(c + Vector3.up * h, new Vector3(w + 0.4f, 0.25f, d + 0.4f), roofMat, 0, CoverKind.None, 0.5f, null, "roof").layer = Layers.NoNav;
             if (floorMat != null) Box(c + Vector3.up * 0.0f, new Vector3(w - 0.1f, 0.06f, d - 0.1f), floorMat, 0, CoverKind.None, 0.5f, null, "floor");
             return root;
         }
