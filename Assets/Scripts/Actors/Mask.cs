@@ -33,9 +33,9 @@ namespace IBOfTwo
             // Place in front of the face in bind pose, then follow the head bone.
             float sc = s.profile.scale;
             var t = s.transform;
-            go.transform.position = head.position + t.forward * 0.075f * sc + t.up * 0.035f * sc;
+            go.transform.position = head.position + t.forward * 0.115f * sc + t.up * 0.075f * sc;
             go.transform.rotation = t.rotation;
-            go.transform.localScale = Vector3.one * sc;
+            go.transform.localScale = Vector3.one * sc * 1.18f;
             go.transform.SetParent(head, true);
             s.rig.maskRoot = go.transform;
             return go;

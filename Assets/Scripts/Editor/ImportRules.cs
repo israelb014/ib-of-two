@@ -23,6 +23,13 @@ namespace IBOfTwo.EditorTools
 
         void OnPreprocessModel()
         {
+            if (assetPath.StartsWith("Assets/ThirdParty/PolyHaven/Models/"))
+            {
+                var pm = (ModelImporter)assetImporter;
+                pm.bakeAxisConversion = true;
+                pm.importAnimation = false; pm.importCameras = false; pm.importLights = false;
+                return;
+            }
             if (!assetPath.StartsWith(MixamoRoot)) return;
             var mi = (ModelImporter)assetImporter;
             mi.animationType = ModelImporterAnimationType.Human;

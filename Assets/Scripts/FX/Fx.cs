@@ -7,7 +7,7 @@ namespace IBOfTwo
     public class Fx : MonoBehaviour
     {
         public static Fx I;
-        ParticleSystem sparks, dust, blood, fire, smoke, shells;
+        ParticleSystem sparks, dust, blood, fire, smoke, shells, flash;
         readonly List<LineRenderer> tracers = new List<LineRenderer>();
         readonly List<float> tracerLife = new List<float>();
         Texture2D soft;
@@ -43,6 +43,7 @@ namespace IBOfTwo
             blood = MakePS("blood", softAlpha, 0.45f, 0.08f, 0.22f, 3f, new Color(0.45f, 0.02f, 0.02f, 0.9f), 0.8f, false);
             fire = MakePS("fire", softAdd, 0.6f, 0.8f, 2.2f, 7f, new Color(1f, 0.55f, 0.15f), -0.1f, false);
             smoke = MakePS("smoke", softAlpha, 3.5f, 1.2f, 3.5f, 2f, new Color(0.2f, 0.2f, 0.2f, 0.55f), -0.05f, false);
+            flash = MakePS("flash", softAdd, 0.06f, 0.18f, 0.38f, 0.5f, new Color(1f, 0.75f, 0.4f), 0f, false);
             shells = MakePS("shells", softAdd, 0.5f, 0.02f, 0.03f, 2.5f, new Color(1f, 0.85f, 0.4f, 0.8f), 1f, true);
         }
 
@@ -50,6 +51,8 @@ namespace IBOfTwo
         {
             m.mainTexture = soft;
             m.SetTexture("_BaseMap", soft);
+            m.SetTexture("_MainTex", soft);
+            m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Surface", 1);
             m.SetFloat("_Blend", additive ? 2 : 0);
             m.SetOverrideTag("RenderType", "Transparent");
@@ -105,7 +108,7 @@ namespace IBOfTwo
         public static void Muzzle(Vector3 pos, Vector3 dir, bool silenced)
         {
             if (I == null || App.Headless) return;
-            if (!silenced) { Emit(I.fire, pos + dir * 0.05f, dir, 2); I.Flash(pos, new Color(1f, 0.7f, 0.35f), 2.2f, 7f, 0.05f); }
+            if (!silenced) { Emit(I.flash, pos + dir * 0.08f, dir, 2); I.Flash(pos, new Color(1f, 0.7f, 0.35f), 2.2f, 7f, 0.05f); }
             if (!Low && Random.value < 0.6f) Emit(I.shells, pos - dir * 0.3f, Vector3.up + Random.insideUnitSphere * 0.4f, 1);
         }
 

@@ -106,6 +106,7 @@ namespace IBOfTwo
             beatIdx++;
             if (beatIdx >= beats.Count) { Complete(); return; }
             beat = beats[beatIdx];
+            Hud.Prompt(null, null);
             if (beat.checkpoint && !restarting && beatIdx > 0) SaveCheckpoint();
             beat.Start(this);
             Hud.Objective(beat.objective);

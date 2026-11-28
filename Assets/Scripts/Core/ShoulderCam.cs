@@ -10,7 +10,7 @@ namespace IBOfTwo
         public float yaw, pitch;
         public float side = 1f;           // +1 right shoulder, -1 left
         float sideSmooth = 1f, zoom, shake, fovKick;
-        public bool backToBack, scope, cinematic;
+        public bool backToBack, scope, cinematic, autoFollow;
         public float scopeZoom = 4f;
         Vector3 smoothPivot;
         public Vector3 AimPoint { get; private set; }
@@ -53,6 +53,14 @@ namespace IBOfTwo
         {
             if (target == null || cinematic) return;
             float dt = Time.unscaledDeltaTime;
+            if (autoFollow)
+            {
+                Vector3 aim = target.aimPoint - target.transform.position;
+                float wantYaw = target.transform.eulerAngles.y;
+                float wantPitch = aim.sqrMagnitude > 1f ? Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(aim.normalized.y, -1, 1)) * Mathf.Rad2Deg + 6f, -20f, 30f) : 8f;
+                yaw = Mathf.LerpAngle(yaw, wantYaw, 1f - Mathf.Exp(-dt * 3f));
+                pitch = Mathf.Lerp(pitch, wantPitch, 1f - Mathf.Exp(-dt * 2f));
+            }
             bool aiming = target.aiming || scope;
             zoom = Mathf.MoveTowards(zoom, aiming ? 1f : 0f, dt * 6f);
             sideSmooth = Mathf.MoveTowards(sideSmooth, side, dt * 5f);

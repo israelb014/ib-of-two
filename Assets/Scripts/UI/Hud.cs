@@ -69,10 +69,14 @@ namespace IBOfTwo
             Ui.Image(hb, new Color(0, 0, 0, 0.6f));
             healthFill = Ui.Image(Ui.Rect(hb, "f", Vector2.zero, Vector2.one, new Vector2(2, 2), new Vector2(-2, -2)), new Color(0.75f, 0.2f, 0.15f));
             healthFill.type = Image.Type.Filled; healthFill.fillMethod = Image.FillMethod.Horizontal; healthFill.fillOrigin = 1;
+            var panel = Ui.Rect(root, "ammoBg", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-580, 24), new Vector2(-24, 178));
+            Ui.Image(panel, new Color(0, 0, 0, 0.45f)).transform.SetAsFirstSibling();
+            var ppanel = Ui.Rect(root, "partnerBg", new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 20), new Vector2(480, 108));
+            Ui.Image(ppanel, new Color(0, 0, 0, 0.45f));
             var am = Ui.Rect(root, "ammo", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-430, 62), new Vector2(-40, 132));
             ammo = Ui.Text(am, "", 46, Ui.Sand, TextAlignmentOptions.BottomRight, true);
             var wp = Ui.Rect(root, "weapon", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-560, 128), new Vector2(-40, 170));
-            weapon = Ui.Text(wp, "", 26, Ui.Dim, TextAlignmentOptions.BottomRight, false);
+            weapon = Ui.Text(wp, "", 28, Ui.Sand, TextAlignmentOptions.BottomRight, true);
             // Partner (bottom left)
             var pr = Ui.Rect(root, "partner", new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 40), new Vector2(460, 100));
             partner = Ui.Text(pr, "", 28, Ui.Sand, TextAlignmentOptions.BottomLeft, true);
@@ -87,6 +91,7 @@ namespace IBOfTwo
             promptRoot = Ui.Rect(root, "prompt", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-520, 170), new Vector2(520, 220));
             prompt = Ui.Text(promptRoot, "", 32, Color.white, TextAlignmentOptions.Center, true);
             promptGlyph = Ui.Badge(promptRoot, "Interact", 46);
+            promptGlyph.gameObject.SetActive(false);
             interactRoot = Ui.Rect(root, "interact", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-300, -150), new Vector2(300, -100));
             interact = Ui.Text(interactRoot, "", 30, Ui.Sand, TextAlignmentOptions.Center, true);
             interactGlyph = Ui.Badge(interactRoot, "Interact", 44);

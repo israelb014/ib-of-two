@@ -34,13 +34,13 @@ namespace IBOfTwo
             var go = new GameObject("marker"); go.transform.SetParent(parent, true); go.transform.position = pos;
             var m = go.AddComponent<Marker>();
             var b = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(b.GetComponent<Collider>());
-            b.transform.SetParent(go.transform, false); b.transform.localScale = new Vector3(0.6f, 2.5f, 0.6f); b.transform.localPosition = Vector3.up * 2.5f;
-            m.mat = Res.Unlit(new Color(1f, 0.75f, 0.2f, 0.25f), true);
+            b.transform.SetParent(go.transform, false); b.transform.localScale = new Vector3(0.25f, 4f, 0.25f); b.transform.localPosition = Vector3.up * 4f;
+            m.mat = Res.Unlit(new Color(1f, 0.7f, 0.2f, 0.12f), true);
             b.GetComponent<Renderer>().sharedMaterial = m.mat;
             b.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             m.beam = b.transform;
             return m;
         }
-        void Update() { if (beam) beam.localScale = new Vector3(0.6f + Mathf.Sin(Time.time * 3f) * 0.08f, 2.5f, 0.6f + Mathf.Sin(Time.time * 3f) * 0.08f); }
+        void Update() { if (beam) beam.localScale = new Vector3(0.25f + Mathf.Sin(Time.time * 3f) * 0.05f, 4f, 0.25f + Mathf.Sin(Time.time * 3f) * 0.05f); }
     }
 }

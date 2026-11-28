@@ -17,10 +17,10 @@ namespace IBOfTwo
             startPos = V(0, -10); startPos2 = V(2, -12); startYaw = 0;
             briefCamPos = V(30, 120, 22); briefCamLook = V(0, 180, 4);
             Seed(44);
-            Kit.Sky("kloofendal_overcast_puresky", 0.85f, 30, new Color(0.62f, 0.66f, 0.7f), 0.006f, 1.0f);
+            Kit.Sky("kloofendal_overcast_puresky", 0.55f, 30, new Color(0.62f, 0.66f, 0.7f), 0.006f, 1.0f);
             Kit.Sun(new Vector3(38, 200, 0), new Color(0.9f, 0.92f, 1f), 1.0f);
             // Mountains around the valley.
-            Kit.Heightfield(V(0, 170), 460, 110, (x, z) => { float d = Mathf.Max(0, Mathf.Abs(x) - 30f); float gorge = z > 98 && z < 132 && Mathf.Abs(x) < 40 ? -16f : 0f; return d * d * 0.03f + Mathf.PerlinNoise(x * 0.03f + 3, z * 0.03f) * 6f * Mathf.Clamp01(d / 10f) - 0.1f + gorge; }, "cliff_side", 0.05f);
+            Kit.Heightfield(V(0, 170), 460, 110, (x, z) => { float d = Mathf.Max(0, Mathf.Abs(x) - 30f); float gorge = z > 98 && z < 132 && Mathf.Abs(x) < 40 ? -16f : 0f; return d * d * 0.012f + d * 0.25f + Mathf.PerlinNoise(x * 0.03f + 3, z * 0.03f) * 6f * Mathf.Clamp01(d / 10f) - 0.1f + gorge; }, "dark_rock_02", 0.07f);
             Bounds(V(-31, -25), V(31, 360), 9f, "dark_rock_02");
             // Stage 1 (y 0): road checkpoint
             Kit.Ground(V(0, 37.5f), new Vector2(62, 125), "forest_ground_04", 0.15f);

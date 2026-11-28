@@ -448,6 +448,8 @@ namespace IBOfTwo.EditorTools
         // ------------------------------------------------------------------ props
         static void Props()
         {
+            foreach (var f in Directory.GetFiles("Assets/ThirdParty/PolyHaven/Models", "*.fbx", SearchOption.AllDirectories))
+                if (AssetImporter.GetAtPath(f) is ModelImporter pm && !pm.bakeAxisConversion) { pm.bakeAxisConversion = true; pm.SaveAndReimport(); }
             foreach (var dir in Directory.GetDirectories("Assets/ThirdParty/PolyHaven/Models"))
             {
                 string id = Path.GetFileName(dir);
@@ -455,8 +457,11 @@ namespace IBOfTwo.EditorTools
                 if (fbx == null) continue;
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
                 if (model == null) continue;
-                var go = (GameObject)Object.Instantiate(model);
-                go.name = id;
+                var inner = (GameObject)Object.Instantiate(model);
+                inner.name = "mesh";
+                // Wrap: the FBX root carries the axis rotation, and Instantiate(prefab, pos, rot) would overwrite it.
+                var go = new GameObject(id);
+                inner.transform.SetParent(go.transform, true);
                 var texs = Directory.Exists(dir + "/textures") ? Directory.GetFiles(dir + "/textures").Where(f => !f.EndsWith(".meta")).ToArray() : new string[0];
                 foreach (var r in go.GetComponentsInChildren<Renderer>())
                 {

@@ -34,9 +34,12 @@ namespace IBOfTwo
             Kit.Sandbags(new Vector3(-4f, 0, 0.5f), 70, 3f);
             Kit.Sky("kloppenheim_02_puresky", 0.35f, 40, new Color(0.05f, 0.06f, 0.08f), 0.012f, 0.6f);
             var sun = Kit.Sun(new Vector3(35, 210, 0), new Color(0.55f, 0.65f, 0.9f), 0.35f);
-            var fire = Kit.Lamp(new Vector3(-0.6f, 1.4f, 2.6f), new Color(1f, 0.55f, 0.2f), 9f, 3.5f, false, true);
+            var fire = Kit.Lamp(new Vector3(-0.6f, 1.4f, 2.6f), new Color(1f, 0.55f, 0.2f), 9f, 3.5f, false, true, false);
+            var key = Kit.Lamp(new Vector3(-1.8f, 3.2f, -2.4f), new Color(1f, 0.9f, 0.8f), 12f, 3.0f, true, true, false);
+            key.transform.rotation = Quaternion.LookRotation(new Vector3(0.2f, 1.2f, 0.6f) - new Vector3(-1.8f, 3.2f, -2.4f)); key.spotAngle = 55;
+            Kit.Lamp(new Vector3(1.5f, 1.8f, -1.5f), new Color(0.6f, 0.7f, 1f), 6f, 1.2f, false, false, false);
             fire.gameObject.AddComponent<Flicker>();
-            Kit.Lamp(new Vector3(4.3f, 3.2f, 0.8f), new Color(0.9f, 0.95f, 1f), 14f, 2.2f, true, false).transform.rotation = Quaternion.Euler(50, -110, 0);
+            Kit.Lamp(new Vector3(4.3f, 3.2f, 0.8f), new Color(0.9f, 0.95f, 1f), 14f, 2.2f, true, false, false).transform.rotation = Quaternion.Euler(50, -110, 0);
             Kit.Finish();
             // Characters (no brains): IB sits on a crate, צל stands guard with his rifle.
             ib = Soldier.Spawn(Profile.IB, Team.Players, new Vector3(0.9f, 0.9f, 0.6f), Quaternion.Euler(0, 200, 0));
@@ -73,6 +76,14 @@ namespace IBOfTwo
         void LateUpdate()
         {
             if (App.Cam == null) return;
+            // Close-ups frame the real head bone.
+            var who = focus == 1 ? ib : focus == 2 ? tsel : null;
+            if (who != null && who.rig != null && who.rig.head != null)
+            {
+                Vector3 h = who.rig.head.position + Vector3.up * 0.05f;
+                Vector3 f = who.transform.forward;
+                camLook = h; camPos = h + f * 0.95f + who.transform.right * -0.25f + Vector3.up * 0.05f;
+            }
             t += Time.unscaledDeltaTime;
             var cam = App.Cam.transform;
             Vector3 sway = new Vector3(Mathf.Sin(t * 0.21f) * 0.35f, Mathf.Sin(t * 0.17f) * 0.08f, 0) * (focus == 0 ? 1f : 0.1f);

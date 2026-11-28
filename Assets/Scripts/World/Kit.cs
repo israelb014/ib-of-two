@@ -128,8 +128,28 @@ namespace IBOfTwo
 
         // ------------------------------------------------------------------ cover pieces
         public static void Sandbags(Vector3 pos, float rotY, float len = 3f, float h = 1.05f) => Box(pos, new Vector3(len, h, 0.75f), "hessian_230", rotY, CoverKind.Low, 1.5f, null, "sandbags");
-        public static void Barrier(Vector3 pos, float rotY) => Box(pos, new Vector3(2.4f, 1.0f, 0.6f), "concrete_floor_worn_001", rotY, CoverKind.Low, 0.6f, null, "barrier");
-        public static void Crate(Vector3 pos, float rotY, float s = 1.1f) => Box(pos, Vector3.one * s, "brown_planks_05", rotY, CoverKind.Low, 1f, null, "crate");
+        public static void Barrier(Vector3 pos, float rotY) { if (PropFit(Random.value < 0.5f ? "concrete_road_barrier" : "concrete_road_barrier_02", pos, rotY, 2.4f, CoverKind.Low) == null) Box(pos, new Vector3(2.4f, 1.0f, 0.6f), "concrete_floor_worn_001", rotY, CoverKind.Low, 0.6f, null, "barrier"); }
+        static readonly string[] crates = { "wooden_crate_01", "wooden_military_crate", "wooden_crate_01", "cardboard_box_01" };
+        public static void Crate(Vector3 pos, float rotY, float s = 1.1f) { if (PropFit(crates[Random.Range(0, crates.Length)], pos, rotY, s * 1.15f, CoverKind.Low) == null) Box(pos, Vector3.one * s, "brown_planks_05", rotY, CoverKind.Low, 1f, null, "crate"); }
+
+        /// A Poly Haven prop scaled so its largest horizontal size is 'size'.
+        public static GameObject PropFit(string id, Vector3 pos, float rotY, float size, CoverKind cover)
+        {
+            var go = Res.Spawn("Gen/Props/" + id, pos, Quaternion.Euler(0, rotY, 0), root);
+            if (go == null) return null;
+            var bc = go.GetComponent<BoxCollider>();
+            if (bc != null)
+            {
+                float m = Mathf.Max(bc.size.x, bc.size.z);
+                if (m > 0.01f) go.transform.localScale = Vector3.one * (size / m);
+                // Sit on the ground.
+                var b = bc.bounds; go.transform.position += Vector3.up * (pos.y - b.min.y);
+            }
+            if (cover != CoverKind.None) MakeCover(go);
+            go.isStatic = true;
+            statics.Add(go);
+            return go;
+        }
         public static void CrateStack(Vector3 pos, float rotY) { Crate(pos, rotY, 1.3f); Crate(pos + Vector3.up * 1.3f, rotY + 12, 1.1f); }
         public static void Container(Vector3 pos, float rotY, string mat = "container_side") => Box(pos, new Vector3(6.1f, 2.6f, 2.45f), mat, rotY, CoverKind.High, 0.4f, null, "container");
         public static void Pillar(Vector3 pos, float h = 3.2f, string mat = "concrete_wall_008") => Box(pos, new Vector3(0.9f, h, 0.9f), mat, 0, CoverKind.High, 0.5f, null, "pillar");
@@ -191,17 +211,20 @@ namespace IBOfTwo
             return l;
         }
 
-        public static Light Lamp(Vector3 pos, Color c, float range, float intensity, bool spot = false, bool shadows = false)
+        public static Light Lamp(Vector3 pos, Color c, float range, float intensity, bool spot = false, bool shadows = false, bool bulb = true)
         {
             var go = new GameObject("lamp"); go.transform.SetParent(root, false); go.transform.position = pos;
             var l = go.AddComponent<Light>(); l.type = spot ? LightType.Spot : LightType.Point; l.color = c; l.range = range; l.intensity = intensity;
             if (spot) { go.transform.rotation = Quaternion.Euler(90, 0, 0); l.spotAngle = 75; }
             l.shadows = shadows && !Fx.Low ? LightShadows.Hard : LightShadows.None;
             l.renderMode = LightRenderMode.Auto;
-            var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.Destroy(bulb.GetComponent<Collider>());
-            bulb.transform.SetParent(go.transform, false); bulb.transform.localScale = Vector3.one * 0.18f;
-            bulb.GetComponent<Renderer>().sharedMaterial = M("lamp");
+            if (bulb)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Object.Destroy(b.GetComponent<Collider>());
+                b.transform.SetParent(go.transform, false); b.transform.localScale = Vector3.one * 0.18f;
+                b.GetComponent<Renderer>().sharedMaterial = M("lamp");
+            }
             return l;
         }
 

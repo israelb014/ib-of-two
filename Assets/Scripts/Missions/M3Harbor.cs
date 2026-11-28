@@ -17,8 +17,8 @@ namespace IBOfTwo
             startPos = V(0, -8); startPos2 = V(2, -10); startYaw = 0;
             briefCamPos = V(26, 150, 10); briefCamLook = V(0, 200, 0);
             Seed(33);
-            Kit.Sky("kloppenheim_02_puresky", 0.28f, 200, new Color(0.04f, 0.05f, 0.08f), 0.012f, 0.55f);
-            Kit.Sun(new Vector3(30, 250, 0), new Color(0.55f, 0.65f, 0.95f), 0.32f);
+            Kit.Sky("kloppenheim_02_puresky", 0.45f, 200, new Color(0.06f, 0.08f, 0.12f), 0.008f, 1.1f);
+            Kit.Sun(new Vector3(32, 250, 0), new Color(0.6f, 0.7f, 1f), 0.6f);
             Kit.Ground(V(0, 80), new Vector2(80, 210), "concrete_floor_02", 0.2f);
             Kit.Ground(V(0, 285), new Vector2(80, 70), "concrete_floor_02", 0.2f);
             Kit.Box(V(0, 217.5f, -1f), new Vector3(16, 1f, 65), "concrete_floor_02", 0, CoverKind.None, 0.25f, null, "pier");
@@ -68,7 +68,7 @@ namespace IBOfTwo
         void Lamp(Vector3 p)
         {
             Kit.Box(p, new Vector3(0.25f, 7, 0.25f), "metal_plate", 0, CoverKind.None, 1f, null, "pole");
-            var l = Kit.Lamp(p + Vector3.up * 7.2f, new Color(1f, 0.78f, 0.45f), 22f, 3.2f, true, p.y < 1f);
+            var l = Kit.Lamp(p + Vector3.up * 7.2f, new Color(1f, 0.8f, 0.5f), 26f, 6f, true, p.y < 1f);
             l.spotAngle = 95;
         }
 
@@ -108,7 +108,7 @@ namespace IBOfTwo
             beats.Add(new Talk(("צל", "זה מה שאני קורא לזיקוקים."), ("מפעיל", "עבודה יפה. הלקוח מרוצה.")));
         }
 
-        public override void Grade(PostFx fx) => fx?.Grade(-20, 25, -28, 0.35f, 0.38f, new Color(0.85f, 0.9f, 1f));
+        public override void Grade(PostFx fx) => fx?.Grade(-15, 22, -24, 0.6f, 0.34f, new Color(0.85f, 0.9f, 1f));
     }
 
     /// Stealth step: guards patrol; reach the target point. Raising the alarm turns it into a firefight but still completes on arrival.

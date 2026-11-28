@@ -102,6 +102,7 @@ namespace IBOfTwo
             yield return null; yield return null;
             Menus.ClearBackground();
             UnloadMission();
+            Hud.Prompt(null, null); Hud.Objective("");
             mission = Mission.Create(index);
             mission.Grade(PostFx.I);
             mission.onComplete = m => StartCoroutine(Finished(m));
@@ -169,6 +170,7 @@ namespace IBOfTwo
             Mask.Attach(ib, SaveData.Current.maskIB);
             Mask.Attach(ts, SaveData.Current.maskTsel);
             Cam.cinematic = false;
+            Cam.autoFollow = AutoPlay;
             Cam.SnapBehind(ib);
         }
 
