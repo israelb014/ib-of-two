@@ -233,7 +233,7 @@ namespace IBOfTwo
             inp.faceAim = true;
             if (soldier.profile.kind == EnemyKind.Boss && soldier.grenades > 0 && Time.time > nextGrenade && dist > 6f && dist < 24f)
             {
-                nextGrenade = Time.time + Random.Range(11f, 15f);
+                nextGrenade = Time.time + Random.Range(15f, 20f);
                 inp.aimPoint = target.transform.position; inp.grenade = true; GameEvents.Raise("grenade_incoming");
             }
             if (dist < 2.2f && Random.value < 0.02f) inp.melee = true;

@@ -96,7 +96,7 @@ namespace IBOfTwo
             go.transform.localScale = Vector3.one * p.scale;
             go.layer = Layers.Character;
             var cc = go.GetComponent<CharacterController>(); if (cc == null) cc = go.AddComponent<CharacterController>();
-            cc.height = 1.8f; cc.radius = 0.32f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.45f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
+            cc.height = 1.8f; cc.radius = 0.32f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.55f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
             var s = go.AddComponent<Soldier>();
             s.profile = p; s.team = team; s.playerIndex = playerIndex;
             s.maxHealth = s.health = p.health * (team == Team.Enemies ? Diff.EnemyHealth : 1f);
@@ -133,6 +133,8 @@ namespace IBOfTwo
             slot = 0;
             ShowWeapon();
             if (rig != null) rig.ApplyTint(profile.tint);
+            if (team == Team.Enemies && Fx.Low)
+                foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         void OnEnable() => All.Add(this);
@@ -272,7 +274,7 @@ namespace IBOfTwo
                 float mul = Aggro.OverkillActive && team == Team.Players ? 2f : 1f;
                 if (team == Team.Enemies && w.data.kind == WeaponKind.Sniper) mul *= 0.45f;
                 if (team == Team.Enemies && w.data.kind == WeaponKind.Shotgun) mul *= 0.8f;
-                if (team == Team.Enemies && w.data.kind == WeaponKind.LMG) mul *= 0.6f;
+                if (team == Team.Enemies && w.data.kind == WeaponKind.LMG) mul *= profile.kind == EnemyKind.Boss ? 0.32f : 0.6f;
                 if (team == Team.Players && playerIndex == 1 && !IsHumanControlled) mul *= 0.9f;
                 if (w.Fire(this, aimPoint, spread, mul, infinite || team == Team.Enemies && w.data.slot == WeaponSlot.Primary && false))
                 {
@@ -521,6 +523,11 @@ namespace IBOfTwo
             }
             dmg *= damageTakenMul;
             lastDamage = Time.time;
+            if (team == Team.Players && playerIndex >= 0 && App.AutoPlay)
+            {
+                string src = "dmgsrc_" + (from == null ? "none" : from.team == Team.Players ? "friendly" : from.profile.kind.ToString()) + (explosion ? "_blast" : "");
+                GameEvents.Counts.TryGetValue(src, out var c); GameEvents.Counts[src] = c + Mathf.RoundToInt(dmg);
+            }
             if (team == Team.Enemies && from != null && from.playerIndex >= 0) Aggro.Add(from, dmg * 0.04f);
 
             if (IsDowned) { bleed -= dmg * 0.05f; return; }

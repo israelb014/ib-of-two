@@ -70,6 +70,9 @@ namespace IBOfTwo
                 bool ok = m.complete;
                 allOk &= ok;
                 string line = $"TEST RESULT mission={mi + 1} ok={ok} time={m.Elapsed:0}s beats={m.beatIdx}/{m.beats.Count} kills={m.kills} fails={GameEvents.Count("mission_fail")} partnerWarps={GameEvents.Count("partner_warp")} autoWarps={GameEvents.Count("autopilot_warp")} culled={GameEvents.Count("enemy_culled")} guard={GameEvents.Count("ground_guard")} downsIB={GameEvents.Count("ib_down")} downsTsel={GameEvents.Count("tsel_down")} revives={GameEvents.Count("ib_revived") + GameEvents.Count("tsel_revived")} {why}";
+                var srcs = new System.Collections.Generic.List<string>();
+                foreach (var kv in GameEvents.Counts) if (kv.Key.StartsWith("dmgsrc_")) srcs.Add($"{kv.Key.Substring(7)}={kv.Value}");
+                line += " damage: " + string.Join(" ", srcs);
                 Log(line); report.AppendLine(line);
                 App.UnloadMission();
                 yield return null;
@@ -108,12 +111,28 @@ namespace IBOfTwo
             yield return new WaitUntil(() => Mission.Current != null && Mission.Current.beat != null);
             yield return new WaitForSecondsRealtime(3f);
             var times = new System.Collections.Generic.List<float>();
+            var rec = new[] {
+                Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"),
+                Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count"),
+                Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"),
+                Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Triangles Count"),
+                Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Internal, "Main Thread", 15),
+                Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "Total Used Memory") };
+            var sums = new double[rec.Length]; int samples = 0;
             float end = Time.realtimeSinceStartup + secs;
-            while (Time.realtimeSinceStartup < end) { times.Add(Time.unscaledDeltaTime); yield return null; }
+            while (Time.realtimeSinceStartup < end)
+            {
+                times.Add(Time.unscaledDeltaTime);
+                for (int r = 0; r < rec.Length; r++) if (rec[r].Valid) sums[r] += rec[r].LastValue;
+                samples++;
+                yield return null;
+            }
+            string prof = $"drawCalls={sums[0] / samples:0} batches={sums[1] / samples:0} setPass={sums[2] / samples:0} tris={sums[3] / samples / 1000:0}k mainThreadMs={sums[4] / samples / 1e6:0.0} memMB={sums[5] / samples / 1048576:0}";
+            foreach (var r in rec) r.Dispose();
             times.Sort();
             float avg = 0; foreach (var t in times) avg += t; avg /= Mathf.Max(1, times.Count);
             float p99 = times[Mathf.Clamp((int)(times.Count * 0.99f), 0, times.Count - 1)];
-            string line = $"PERF mission={mi + 1} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} frames={times.Count} avgFps={1f / avg:0.0} p99ms={p99 * 1000:0.0} res={Screen.width}x{Screen.height} gpu={SystemInfo.graphicsDeviceName} enemies={CountEnemies()}";
+            string line = $"PERF mission={mi + 1} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} frames={times.Count} avgFps={1f / avg:0.0} p99ms={p99 * 1000:0.0} res={Screen.width}x{Screen.height} gpu={SystemInfo.graphicsDeviceName} enemies={CountEnemies()} {prof}";
             Log(line);
             var res = Arg("-results"); if (res != null) File.WriteAllText(res, line + "\n");
             Quit(0);

@@ -1,0 +1,7 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.israelb014.iboftwo.updater'
+    compileSdkVersion 34
+    defaultConfig { minSdkVersion 26 }
+}

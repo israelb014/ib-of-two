@@ -1,0 +1,8 @@
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/CMakeFiles/edit_cache.dir
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/CMakeFiles/rebuild_cache.dir
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/GameActivity/CMakeFiles/game.dir
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/GameActivity/CMakeFiles/edit_cache.dir
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/GameActivity/CMakeFiles/rebuild_cache.dir
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/FramePacing/CMakeFiles/swappywrapper.dir
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/FramePacing/CMakeFiles/edit_cache.dir
+/home/ib/work/ib-of-two/.utmp/Debug/2r1c596i/arm64-v8a/FramePacing/CMakeFiles/rebuild_cache.dir

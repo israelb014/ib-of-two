@@ -27,14 +27,14 @@ namespace IBOfTwo
             Kit.Car(V(-8, 22), 30); Kit.Car(V(10, 34), -60);
             for (int i = 0; i < 6; i++) Kit.Prop("dead_quiver_trunk", V(R(-30, 30), R(0, 60)), R(0, 360), R(0.8f, 1.3f));
             CoverField(V(0, 40), new Vector2(56, 40), 8f, "desert");
-            Kit.Building(V(-22, 55), 9, 8, 3.2f, "clay_plaster", "clay_floor_001", "clay_floor_001", new Kit.Door(1, 0.5f));
-            Kit.Building(V(22, 50), 10, 8, 3.2f, "beige_wall_001", "clay_floor_001", "clay_floor_001", new Kit.Door(3, 0.4f));
+            Kit.Building(V(-22, 55), 9, 8, 3.2f, "clay_plaster", "mud_cracked_dry_03", "mud_cracked_dry_03", new Kit.Door(1, 0.5f));
+            Kit.Building(V(22, 50), 10, 8, 3.2f, "beige_wall_001", "mud_cracked_dry_03", "mud_cracked_dry_03", new Kit.Door(3, 0.4f));
             // Village alley (z 70-120): two rows of houses with a 14 m wide street
             for (int i = 0; i < 4; i++)
             {
                 float z = 76 + i * 12;
-                Kit.Building(V(-15, z), 12, 10, 3.6f + (i % 2) * 0.6f, i % 2 == 0 ? "clay_plaster" : "beige_wall_001", "clay_floor_001", "clay_floor_001", new Kit.Door(1, 0.5f, 1.6f));
-                Kit.Building(V(15, z + 4), 12, 10, 3.4f + (i % 3) * 0.5f, i % 2 == 1 ? "clay_plaster" : "damaged_plaster", "clay_floor_001", "clay_floor_001", new Kit.Door(3, 0.5f, 1.6f));
+                Kit.Building(V(-15, z), 12, 10, 3.6f + (i % 2) * 0.6f, i % 2 == 0 ? "clay_plaster" : "beige_wall_001", "mud_cracked_dry_03", "mud_cracked_dry_03", new Kit.Door(1, 0.5f, 1.6f));
+                Kit.Building(V(15, z + 4), 12, 10, 3.4f + (i % 3) * 0.5f, i % 2 == 1 ? "clay_plaster" : "damaged_plaster", "mud_cracked_dry_03", "mud_cracked_dry_03", new Kit.Door(3, 0.5f, 1.6f));
             }
             for (int i = 0; i < 5; i++) MK.Piece(V(R(-6, 6), 74 + i * 10), R(0, 180), "desert");
             Kit.Prop("cardboard_box_01", V(5, 80), 20); Kit.Prop("metal_jerrycan", V(-5, 96), 0); Kit.Barrel(V(6, 104), true); Kit.Barrel(V(-6, 88), true);
@@ -44,17 +44,17 @@ namespace IBOfTwo
             Kit.Box(V(22, 137), new Vector3(28, 4.5f, 20), "large_sandstone_blocks", 0, CoverKind.None, 0.4f, null, "gatewall");
             Kit.Box(V(0, 126.4f), new Vector3(4, 2.4f, 0.5f), "brown_planks_05", 0, CoverKind.None, 0.6f, null, "gate");
             Kit.LowWall(V(-4, 135, 3.6f), 0, 4f, "clay_plaster"); Kit.LowWall(V(4, 141, 3.6f), 0, 4f, "clay_plaster");
-            Kit.Ramp(V(0, 160, 0), V(0, 147.2f, 3.6f), 6, "clay_floor_001");
+            Kit.Ramp(V(0, 160, 0), V(0, 147.2f, 3.6f), 6, "mud_cracked_dry_03");
             // Plaza (z 160-210): fountain ring for back-to-back
             Kit.Box(V(0, 185), new Vector3(5, 0.8f, 5), "large_sandstone_blocks", 45, CoverKind.Low, 0.5f, null, "fountain");
             for (int i = 0; i < 6; i++) { float a = i * 60 + 30; MK.Piece(V(0, 185) + Quaternion.Euler(0, a, 0) * Vector3.forward * 13f, a, "desert"); }
-            Kit.Building(V(-26, 175), 14, 12, 4f, "clay_plaster", "clay_floor_001", null); Kit.Building(V(26, 195), 14, 12, 4f, "beige_wall_001", "clay_floor_001", null);
-            Kit.Building(V(-26, 200), 12, 10, 3.6f, "damaged_plaster", "clay_floor_001", null); Kit.Building(V(26, 170), 12, 10, 3.6f, "clay_plaster", "clay_floor_001", null);
+            Kit.Building(V(-26, 175), 14, 12, 4f, "clay_plaster", "mud_cracked_dry_03", null); Kit.Building(V(26, 195), 14, 12, 4f, "beige_wall_001", "mud_cracked_dry_03", null);
+            Kit.Building(V(-26, 200), 12, 10, 3.6f, "damaged_plaster", "mud_cracked_dry_03", null); Kit.Building(V(26, 170), 12, 10, 3.6f, "clay_plaster", "mud_cracked_dry_03", null);
             // Compound (z 220-280): walled yard + hostage house
             Kit.Wall(V(-30, 225), V(30, 225), 3.2f, 0.6f, "large_sandstone_blocks", 0.5f, 6f, 3.2f);
             CoverField(V(0, 245), new Vector2(54, 26), 7f, "desert");
             Kit.Container(V(-16, 240), 80, "green_metal_rust"); Kit.Car(V(14, 246), 15);
-            Kit.Building(V(0, 268), 16, 12, 4.2f, "beige_wall_001", "clay_floor_001", "clay_floor_001", new Kit.Door(2, 0.5f, 2.2f), new Kit.Door(0, 0.3f, 1.8f));
+            Kit.Building(V(0, 268), 16, 12, 4.2f, "beige_wall_001", "mud_cracked_dry_03", "mud_cracked_dry_03", new Kit.Door(2, 0.5f, 2.2f), new Kit.Door(0, 0.3f, 1.8f));
             Kit.Box(V(-4, 270), new Vector3(1.4f, 1f, 0.8f), "brown_planks_05", 0, CoverKind.Low, 1f, null, "table");
             // Extraction road (z 285-335)
             CoverField(V(0, 305), new Vector2(56, 30), 9f, "desert");

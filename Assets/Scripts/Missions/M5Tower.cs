@@ -27,7 +27,11 @@ namespace IBOfTwo
             Kit.Box(V(0, -16), new Vector3(60, 0.15f, 30), "concrete_floor_02", 0, CoverKind.None, 0.3f, null, "plaza");
             Bounds(V(-40, -40), V(40, 60), 6f, "concrete_tile_facade");
             for (int i = 0; i < 4; i++) Kit.Car(V(-24 + i * 16, -30), 90 + R(-10, 10));
-            Kit.Barrier(V(-8, -8), 0); Kit.Barrier(V(8, -8), 0); Kit.Prop("street_lamp_01", V(-16, -10), 0); Kit.Prop("street_lamp_01", V(16, -10), 0);
+            Kit.Barrier(V(-8, -8), 0); Kit.Barrier(V(8, -8), 0);
+            Kit.Sandbags(V(-3, -12), 0, 3f); Kit.Sandbags(V(4, -13), 0, 3f); Kit.Sandbags(V(-12, -4), 0, 3f); Kit.Sandbags(V(12, -4), 0, 3f);
+            Kit.Box(V(0, -5), new Vector3(3, 0.9f, 1.2f), "concrete_wall_008", 0, CoverKind.Low, 0.5f, null, "planter");
+            Kit.Box(V(-6, -2.5f), new Vector3(2, 0.9f, 1.2f), "concrete_wall_008", 0, CoverKind.Low, 0.5f, null, "planter");
+            Kit.Box(V(6, -2.5f), new Vector3(2, 0.9f, 1.2f), "concrete_wall_008", 0, CoverKind.Low, 0.5f, null, "planter"); Kit.Prop("street_lamp_01", V(-16, -10), 0); Kit.Prop("street_lamp_01", V(16, -10), 0);
             // Skyline backdrop
             for (int i = 0; i < 26; i++)
             {
@@ -93,7 +97,7 @@ namespace IBOfTwo
                 case 3: // executive floor with mezzanine for the step jump to the roof hatch
                     CoverField(V(-6, 14, y), new Vector2(30, 20), 6f, "office");
                     Kit.Box(V(-8, 38, y), new Vector3(20, 2.4f, 12), "concrete_wall_008", 0, CoverKind.None, 0.4f, null, "mezzanine");
-                    Kit.Ramp(V(-8, 34.6f, y + 2.4f), V(-8, 41.6f, y + FH), 4f, "metal_grate_rusty");
+                    Kit.Ramp(V(-8, 41.6f, y + 2.4f), V(-8, 34.3f, y + FH), 4f, "metal_grate_rusty");
                     Kit.Lamp(V(-6, 14, y + 4.6f), new Color(1f, 0.9f, 0.75f), 18, 2f);
                     break;
             }
@@ -117,10 +121,15 @@ namespace IBOfTwo
 
         void RoofDress(float y)
         {
+            // Railing around the hatch (open on the north side where the ramp arrives).
+            Kit.Box(V(-11.25f, 38, y), new Vector3(0.3f, 1.1f, 8.4f), "metal_grate_rusty", 0, CoverKind.Low, 0.6f, null, "rail");
+            Kit.Box(V(-4.75f, 38, y), new Vector3(0.3f, 1.1f, 8.4f), "metal_grate_rusty", 0, CoverKind.Low, 0.6f, null, "rail");
+            Kit.Box(V(-8, 42.15f, y), new Vector3(6.8f, 1.1f, 0.3f), "metal_grate_rusty", 0, CoverKind.Low, 0.6f, null, "rail");
             Kit.LowWall(V(0, 0.3f, y), 0, 44, "concrete_tile_facade"); Kit.LowWall(V(0, 43.7f, y), 0, 44, "concrete_tile_facade");
             Kit.LowWall(V(-21.7f, 22, y), 90, 44, "concrete_tile_facade"); Kit.LowWall(V(21.7f, 22, y), 90, 44, "concrete_tile_facade");
             Kit.Box(V(0, 22, y), new Vector3(16, 0.12f, 16), "concrete_floor_painted", 0, CoverKind.None, 0.3f, null, "helipad");
             for (int i = 0; i < 6; i++) { float a = i * 60 + 30; MK.Piece(V(0, 22, y) + Quaternion.Euler(0, a, 0) * Vector3.forward * 13f, a, "military"); }
+            for (int i = 0; i < 8; i++) { float a = i * 45; Kit.Sandbags(V(0, 22, y) + Quaternion.Euler(0, a, 0) * Vector3.forward * 18.5f, a + 90, 2.6f); }
             Kit.Box(V(-14, 10, y), new Vector3(4, 2.6f, 3), "metal_plate", 0, CoverKind.High, 0.5f, null, "hvac"); Kit.Prop("exterior_aircon_unit", V(12, 36, y), 0);
             Kit.Box(V(14, 10, y), new Vector3(4, 2.6f, 3), "metal_plate", 0, CoverKind.High, 0.5f, null, "hvac2");
             Kit.Lamp(V(-8, 22, y + 0.5f), new Color(1f, 0.3f, 0.2f), 8, 2f); Kit.Lamp(V(8, 22, y + 0.5f), new Color(1f, 0.3f, 0.2f), 8, 2f);
@@ -131,9 +140,9 @@ namespace IBOfTwo
             float y1 = FH, y2 = FH * 2, y3 = FH * 3, y4 = FH * 4;
             beats.Add(new Talk(("מפעיל", "זה החוזה האחרון. הקולונל בפנטהאוז."), ("צל", "לובי, ארבע קומות, גג. בוא נעשה את זה."), ("IB", "ואחר כך – חופשה.")));
             beats.Add(new Fight("פרצו את הלובי", V(0, 30),
-                new Wave(0, S(EnemyKind.Rifleman, -10, 6), S(EnemyKind.Rifleman, 10, 8), S(EnemyKind.Rusher, 0, 4), S(EnemyKind.Guard, -16, -6), S(EnemyKind.Guard, 16, -6)),
-                new Wave(2, S(EnemyKind.Rifleman, -12, 24), S(EnemyKind.Shotgunner, 0, 20), S(EnemyKind.Rifleman, 4, 30), S(EnemyKind.Grenadier, -8, 34)),
-                new Wave(1, S(EnemyKind.Heavy, -4, 36), S(EnemyKind.Rifleman, 8, 36), S(EnemyKind.Rusher, -16, 38))).CP(V(-2, -18), V(2, -20), 0));
+                new Wave(0, S(EnemyKind.Rifleman, -10, 10), S(EnemyKind.Guard, -16, -6), S(EnemyKind.Guard, 16, -6)),
+                new Wave(1, S(EnemyKind.Rifleman, -12, 24), S(EnemyKind.Shotgunner, 0, 20), S(EnemyKind.Rusher, 4, 30)),
+                new Wave(1, S(EnemyKind.Heavy, -4, 36), S(EnemyKind.Rifleman, 8, 36), S(EnemyKind.Grenadier, -16, 38))).CP(V(-2, -18), V(2, -20), 0));
             beats.Add(new GoTo(V(18, 31), 3f, "עלו במדרגות"));
             beats.Add(new Fight("נקו את קומת המשרדים", V(-6, 30, y1),
                 new Wave(0, S(EnemyKind.Rifleman, -4, 12, 90, y1), S(EnemyKind.Rifleman, -14, 18, 90, y1), S(EnemyKind.Shotgunner, 4, 6, 90, y1), S(EnemyKind.Rusher, -6, 26, 90, y1)),
@@ -153,10 +162,10 @@ namespace IBOfTwo
                 new Wave(1, S(EnemyKind.Heavy, -4, 28, 90, y3), S(EnemyKind.Rusher, -14, 6, 90, y3))).CP(V(18, 8, y3), V(18, 11, y3), 270));
             beats.Add(new Talk(("IB", "הפתח לגג מעל היציע. תרים אותי."), ("צל", "כמו בימים הטובים.")));
             beats.Add(new StepJump(V(-8, 30.6f, y3), V(-8, 33.6f, y3 + 2.4f), V(-4, 33.6f, y3 + 2.4f), 0).CP(V(-8, 26, y3), V(-6, 26, y3), 0));
-            beats.Add(new GoTo(V(-8, 41, y4), 4f, "עלו לגג"));
-            beats.Add(new BossFight(V(0, 22, y4), 180,
-                new Wave(0, S(EnemyKind.Rifleman, -16, 14, 0, y4), S(EnemyKind.Rifleman, 16, 14, 0, y4)),
-                new Wave(1, S(EnemyKind.Rusher, -12, 8, 0, y4), S(EnemyKind.Grenadier, 12, 6, 0, y4))).CP(V(-8, 40, y4), V(-6, 40, y4), 180));
+            beats.Add(new GoTo(V(-8, 31, y4), 4f, "עלו לגג"));
+            beats.Add(new BossFight(V(0, 6, y4), 0,
+                new Wave(0, S(EnemyKind.Rifleman, -16, 6, 0, y4), S(EnemyKind.Rifleman, 16, 6, 0, y4)),
+                new Wave(1, S(EnemyKind.Rusher, -12, 4, 0, y4), S(EnemyKind.Grenadier, 12, 4, 0, y4))).CP(V(-8, 31, y4), V(-5, 31, y4), 180));
             beats.Add(new Talk(("הקולונל", "זה... לא... נגמר..."), ("צל", "זה נגמר בשבילך."), ("מפעיל", "המסוק מעל הגג. עבודה מדהימה, שניכם.")));
             beats.Add(new GoTo(V(0, 22, y4), 4f, "עלו למסוק"));
             beats.Add(new Talk(("IB", "IB of Two. תמיד שניים."), ("צל", "חופשה. עכשיו.")));

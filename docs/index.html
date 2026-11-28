@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IB of Two – הורדה</title>
+<meta name="description" content="IB of Two – משחק יריות בגוף שלישי לשני שכירי חרב. הורדה חינמית ל-Windows, Linux ו-Android.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&family=Black+Ops+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f0c;--panel:#161a14;--line:#2b3226;--sand:#dccfa8;--dim:#8d917f;--accent:#eba133;--red:#c43a26}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--sand);font-family:Heebo,Arial,sans-serif;line-height:1.6}
+a{color:var(--accent)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{position:relative;min-height:78vh;display:flex;align-items:flex-end;background:#000 url(img/hero.jpg) center/cover no-repeat}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 4%,rgba(13,15,12,.55) 45%,rgba(0,0,0,.25))}
+header .wrap{position:relative;z-index:1;padding-bottom:48px;width:100%}
+.logo{font-family:"Black Ops One",Impact,sans-serif;font-size:clamp(56px,11vw,128px);color:var(--accent);direction:ltr;text-align:right;margin:0;line-height:1;text-shadow:0 4px 0 #000}
+.tag{font-size:clamp(18px,2.6vw,26px);margin:12px 0 26px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;background:var(--accent);color:#111;font-weight:900;font-size:19px;text-decoration:none;border-inline-start:6px solid #000;clip-path:polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 12px))}
+.btn.alt{background:#232a1e;color:var(--sand);border-inline-start-color:var(--accent)}
+.btn small{font-weight:400;font-size:13px;opacity:.8}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 20px;color:var(--accent);font-weight:900;letter-spacing:.5px}
+h2::before{content:"◆ ";font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);padding:18px 20px;border-top:3px solid var(--accent)}
+.card h3{margin:0 0 6px;font-size:20px}
+.card p{margin:0;color:var(--dim)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.shots img{width:100%;display:block;border:1px solid var(--line);aspect-ratio:16/9;object-fit:cover}
+ol{padding-inline-start:22px;margin:8px 0}
+li{margin:4px 0}
+code{background:#000;padding:2px 6px;border-radius:3px;direction:ltr;display:inline-block}
+.missions li{margin:6px 0}
+footer{padding:30px 0 50px;color:var(--dim);border-top:1px solid var(--line);font-size:14px}
+.ver{color:var(--dim);font-size:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 class="logo">IB of Two</h1>
+    <p class="tag">שני שכירי חרב. חמש משימות. אף אחד לא נשאר מאחור.</p>
+    <div class="btns">
+      <a class="btn" href="https://github.com/israelb014/ib-of-two/releases/latest/download/ib-of-two-windows.zip">⬇ Windows <small>zip</small></a>
+      <a class="btn" href="https://github.com/israelb014/ib-of-two/releases/latest/download/ib-of-two-linux.tar.gz">⬇ Linux <small>tar.gz</small></a>
+      <a class="btn" href="https://github.com/israelb014/ib-of-two/releases/latest/download/ib-of-two.apk">⬇ Android <small>APK</small></a>
+      <a class="btn alt" href="https://github.com/israelb014/ib-of-two/releases/latest">כל הגרסאות</a>
+    </div>
+    <p class="ver">גרסה 1.0.0 · חינם · בלי פרסומות ובלי רכישות</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>על המשחק</h2>
+    <p>משחק יריות בגוף שלישי בשיתוף פעולה. אתם משחקים את IB, ו"צל" – בוט שותף חכם – נלחם לצידכם: מחפה, מאגף, גורר אתכם למחסה ומחייה אתכם. מי שיורה יותר מושך את האש, והשני הופך כמעט לשקוף ויכול לאגף.</p>
+    <div class="grid" style="margin-top:20px">
+      <div class="card"><h3>אגרו ואוברקיל</h3><p>מד אגרו בראש המסך. כששני המדדים מתמלאים – הילוך איטי, נזק כפול ותחמושת אינסופית.</p></div>
+      <div class="card"><h3>מהלכים משותפים</h3><p>גב אל גב, קפיצת מדרגה עם חבל, צליפה משותפת ומגן פלדה.</p></div>
+      <div class="card"><h3>פציעה והחייאה</h3><p>מי שנפל זוחל ויורה באקדח, והשני גורר אותו למחסה ומחייה.</p></div>
+      <div class="card"><h3>חנות ומסכות</h3><p>12 נשקים, שדרוגים, ציפוי זהב "פימפ" ועורך מסכות עם 10 עיצובים.</p></div>
+      <div class="card"><h3>שליטה מלאה</h3><p>שלט DualSense של PS5 (כבל ובלוטות'), מקלדת ועכבר, ושליטת מגע מלאה בטלפון.</p></div>
+      <div class="card"><h3>הכול בעברית</h3><p>ממשק, כתוביות וקריאות קרב של השותף – מיושרים לימין.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>צילומי מסך</h2>
+    <div class="shots">
+      <img src="img/shot1.jpg" alt="כפר מדברי – קרב בסמטה" loading="lazy">
+      <img src="img/shot2.jpg" alt="נמל בלילה" loading="lazy">
+      <img src="img/shot3.jpg" alt="מתחם הררי" loading="lazy">
+      <img src="img/shot4.jpg" alt="גורד שחקים" loading="lazy">
+      <img src="img/shot5.jpg" alt="עורך המסכות" loading="lazy">
+      <img src="img/shot6.jpg" alt="חנות הנשקים" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>הקמפיין</h2>
+    <ol class="missions">
+      <li><b>מחנה אימונים</b> – הדרכה משולבת לכל המכניקות.</li>
+      <li><b>כפר מדברי</b> – חילוץ בן ערובה, קפיצת מדרגה וגב אל גב ראשון.</li>
+      <li><b>נמל בלילה</b> – התגנבות, צליפה משותפת ומגן.</li>
+      <li><b>מתחם הררי</b> – אויבים כבדים וקרבות ארוכים.</li>
+      <li><b>גורד שחקים</b> – קומה אחרי קומה, אוברקיל ובוס.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>התקנה</h2>
+    <div class="grid">
+      <div class="card"><h3>Windows</h3><ol><li>הורידו את קובץ ה-zip.</li><li>חלצו אותו לתיקייה.</li><li>הפעילו את <code>IB of Two.exe</code>. אם מופיעה אזהרת SmartScreen: "מידע נוסף" ← "הפעל בכל זאת".</li></ol></div>
+      <div class="card"><h3>Linux</h3><ol><li>הורידו את קובץ ה-tar.gz.</li><li>חלצו: <code>tar -xzf ib-of-two-linux.tar.gz</code></li><li>הפעילו: <code>./IBofTwo/IBofTwo.x86_64</code></li></ol></div>
+      <div class="card"><h3>Android</h3><ol><li>הורידו את ה-APK בטלפון.</li><li>פתחו את הקובץ ואשרו "התקנה ממקורות לא ידועים".</li><li>שלט PS5: התאמה דרך הגדרות הבלוטות' של הטלפון.</li></ol></div>
+    </div>
+    <p style="margin-top:18px">המשחק בודק עדכונים בהפעלה ומציע להתקין גרסה חדשה בלחיצה על "עדכן".</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">IB of Two · מחווה מקורית לז'אנר הקו-אופ של שכירי חרב · <a href="https://github.com/israelb014/ib-of-two">קוד המקור</a> · <a href="https://github.com/israelb014/ib-of-two/blob/main/CREDITS.md">קרדיטים</a></div>
+</footer>
+</body>
+</html>

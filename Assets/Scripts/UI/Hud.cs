@@ -162,7 +162,7 @@ namespace IBOfTwo
         }
 
         // ------------------------------------------------------------------ static API
-        public static void Objective(string s) { Ensure(); I.objective.text = string.IsNullOrEmpty(s) ? "" : "◆ " + s; if (!string.IsNullOrEmpty(s)) Toast(s); }
+        public static void Objective(string s) { Ensure(); I.objective.text = string.IsNullOrEmpty(s) ? "" : "• " + s; if (!string.IsNullOrEmpty(s)) Toast(s); }
         public static void Toast(string s) { Ensure(); I.toast.text = s; I.toastUntil = Time.unscaledTime + 2.6f; }
         public static void Banner(string title, string sub, float seconds = 3f) { Ensure(); I.bannerTitle.text = title; I.bannerSub.text = sub; I.bannerRoot.gameObject.SetActive(true); I.bannerUntil = Time.unscaledTime + seconds; }
         public static void Prompt(string text, string action)
@@ -212,7 +212,7 @@ namespace IBOfTwo
             if (w != null)
             {
                 bool inf = Aggro.OverkillActive || p.IsDowned;
-                ammo.text = inf ? $"∞   <size=60%>רימונים {p.grenades}</size>" : $"{w.ammo} <size=60%>/ {w.reserve}   רימונים {p.grenades}</size>";
+                ammo.text = inf ? $"אינסוף   <size=60%>רימונים {p.grenades}</size>" : $"{w.ammo} <size=60%>/ {w.reserve}   רימונים {p.grenades}</size>";
                 weapon.text = w.data.name;
             }
             cashText.text = Mission.Current != null ? $"${Mission.Current.cash:N0}" : "";

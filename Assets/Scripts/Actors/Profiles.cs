@@ -30,7 +30,7 @@ namespace IBOfTwo
                 case EnemyKind.Sniper: return new Profile { model = m, name = "צלף", kind = k, health = 70, run = 3.8f, primary = "m24", accuracy = 0.75f, reward = 300, reaction = 1.2f };
                 case EnemyKind.Grenadier: return new Profile { model = m, name = "רימונאי", kind = k, health = 90, run = 4.2f, primary = "ak", accuracy = 0.8f, grenades = 4, reward = 220 };
                 case EnemyKind.Heavy: return new Profile { model = "Enemy_Heavy", name = "כבד", kind = k, health = 330, armorFront = 0.8f, run = 2.6f, primary = "m249", accuracy = 0.55f, reward = 700, scale = 1.08f, reaction = 0.9f, tint = new Color(0.62f, 0.66f, 0.6f) };
-                case EnemyKind.Boss: return new Profile { model = "Enemy_Heavy", name = "הקולונל", kind = k, health = 1800, armorFront = 0.85f, run = 2.8f, primary = "m249", accuracy = 0.6f, reward = 5000, scale = 1.28f, grenades = 99, reaction = 0.5f, tint = new Color(0.55f, 0.22f, 0.2f) };
+                case EnemyKind.Boss: return new Profile { model = "Enemy_Heavy", name = "הקולונל", kind = k, health = 1500, armorFront = 0.82f, run = 2.4f, primary = "m249", accuracy = 0.42f, reward = 5000, scale = 1.28f, grenades = 99, reaction = 0.5f, tint = new Color(0.55f, 0.22f, 0.2f) };
                 case EnemyKind.Guard: return new Profile { model = m, name = "שומר", kind = k, health = 80, run = 4.2f, primary = "ak", accuracy = 0.85f, reward = 160 };
                 default: return new Profile { model = m, name = "חייל", kind = k, health = 85, run = 4.3f, primary = Random.value < 0.5f ? "ak" : "m4", accuracy = 0.85f, reward = 160, grenades = 1 };
             }
@@ -40,7 +40,7 @@ namespace IBOfTwo
     public static class Diff
     {
         static Difficulty D => SaveData.Current != null ? SaveData.Current.difficulty : Difficulty.Normal;
-        public static float EnemyDamage => D == Difficulty.Easy ? 0.3f : D == Difficulty.Normal ? 0.42f : 0.75f;
+        public static float EnemyDamage => D == Difficulty.Easy ? 0.26f : D == Difficulty.Normal ? 0.36f : 0.7f;
         public static float EnemyAccuracy => D == Difficulty.Easy ? 0.5f : D == Difficulty.Normal ? 0.65f : 0.92f;
         public static float EnemyHealth => D == Difficulty.Easy ? 0.8f : D == Difficulty.Normal ? 0.9f : 1.1f;
         public static float BleedOut => D == Difficulty.Easy ? 75f : D == Difficulty.Normal ? 55f : 35f;

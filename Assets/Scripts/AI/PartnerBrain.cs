@@ -102,8 +102,14 @@ namespace IBOfTwo
 
             // 4. Combat or movement
             var enemy = PickEnemy();
-            if (enemy != null) { lastSeenEnemy = Time.time; Fight(ref inp, enemy); }
-            else Move(ref inp);
+            bool otherFloor = enemy != null && Mathf.Abs(enemy.transform.position.y - transform.position.y) > 2.5f && !LineOfSight(soldier.EyePos, enemy);
+            if (enemy != null && !otherFloor) { lastSeenEnemy = Time.time; Fight(ref inp, enemy); }
+            else
+            {
+                if (otherFloor && soldier.InCover) soldier.LeaveCover();
+                if (otherFloor) ReleaseCover();
+                Move(ref inp);
+            }
 
             AntiStuck(ref inp);
         }
@@ -193,6 +199,16 @@ namespace IBOfTwo
                 Vector3 d = g - transform.position; d.y = 0;
                 anchor = transform.position + Vector3.ClampMagnitude(d, 9f);
             }
+            bool armored = enemy.profile.kind == EnemyKind.Heavy || enemy.profile.kind == EnemyKind.Boss;
+            if (armored)
+            {
+                // Flank point: beside the armored enemy, away from its armored front, ~13 m out.
+                Vector3 f = enemy.transform.forward; f.y = 0; f.Normalize();
+                Vector3 sideA = enemy.transform.position + Quaternion.Euler(0, 110, 0) * f * 13f;
+                Vector3 sideB = enemy.transform.position + Quaternion.Euler(0, -110, 0) * f * 13f;
+                anchor = Vector3.Distance(transform.position, sideA) < Vector3.Distance(transform.position, sideB) ? sideA : sideB;
+                if (soldier.playerIndex == 1 && Soldier.Players[0] != null) anchor = Vector3.Distance(Soldier.Players[0].transform.position, sideA) < Vector3.Distance(Soldier.Players[0].transform.position, sideB) ? sideB : sideA;
+            }
             bool imGhost = soldier.playerIndex >= 0 && Aggro.IsGhost(soldier.playerIndex);
             bool flank = aggressive && imGhost && !lead;
             bool heavyFront = (enemy.profile.kind == EnemyKind.Heavy || enemy.profile.kind == EnemyKind.Boss) && Vector3.Dot(enemy.transform.forward, (transform.position - enemy.transform.position).normalized) > 0.35f;
@@ -204,12 +220,16 @@ namespace IBOfTwo
                 { inp.aimPoint = enemy.transform.position; inp.grenade = true; nextGrenade = Time.time + 9f; Say(Callouts.Grenade, 4f); return; }
             }
             bool needCover = cover == null || !cover.Protects(enemy.transform.position) || Vector3.Distance(cover.pos, anchor) > (order == Order.Hold ? 4f : 12f);
+            // Autopilot keeps pushing: leave a cover held too long while the objective is still far.
+            if (lead && !armored && cover != null && Time.time - coverSince > 9f && Mission.Current != null && Vector3.Distance(cover.pos, Mission.Current.GuidePos) > 7f) needCover = true;
+            if (armored && cover != null && Vector3.Distance(cover.pos, anchor) > 9f && Time.time - coverSince > 4f) needCover = true;
             if (needCover && Time.time > nextThink)
             {
                 nextThink = Time.time + 1.2f;
-                float range = order == Order.Hold ? 5f : flank ? 16f : 10f;
+                float range = order == Order.Hold ? 5f : flank ? 16f : lead ? 5.5f : 10f;
                 Vector3 flankRef = heavyFront ? enemy.transform.position + enemy.transform.forward * 10f : (Leader != null ? Leader.transform.position : transform.position);
-                var cp = FindCover(enemy.transform.position, anchor, heavyFront ? 16f : range, 5f, 40f, flank, flankRef);
+                var cp = FindCover(enemy.transform.position, anchor, armored ? 9f : heavyFront ? 16f : range, armored ? 8f : 5f, 40f, flank, flankRef);
+                if (cp != null && lead && !armored && cp == cover) cp = null; // must move on
                 if (cp != null) { Reserve(cp); if (flank) Say(Callouts.Flank, 12f); }
                 else ReleaseCover();
             }
@@ -362,6 +382,15 @@ namespace IBOfTwo
 
         void AntiStuck(ref SoldierInput inp)
         {
+            if (lead && nav != null && nav.stuckTime > 4f && Time.time > lastTeleportCheck)
+            {
+                // Test autopilot only: hop 1.5 m along the path so a scripted run can continue (reported as autopilot_warp).
+                lastTeleportCheck = Time.time + 2f;
+                Vector3 hop = nav.dest - transform.position; hop.y = 0;
+                if (UnityEngine.AI.NavMesh.SamplePosition(transform.position + hop.normalized * 1.5f, out var h, 1.5f, UnityEngine.AI.NavMesh.AllAreas))
+                { soldier.Teleport(h.position, transform.rotation); nav.stuckTime = 0; GameEvents.Raise("autopilot_warp"); }
+                return;
+            }
             if (lead || Time.time < lastTeleportCheck) return;
             lastTeleportCheck = Time.time + 1f;
             var l = Leader;

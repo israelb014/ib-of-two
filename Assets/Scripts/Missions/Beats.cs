@@ -566,7 +566,7 @@ namespace IBOfTwo
             if (boss == null || boss.IsDead) { Hud.Boss(null); return adds.Alive == 0; }
             float h = boss.Health01;
             if (phase == 0 && h < 0.66f) { phase = 1; Subtitles.Say("הקולונל", "זה הכול? תגבורת, אליי!"); SpawnAdds(m, 2); }
-            if (phase == 1 && h < 0.33f) { phase = 2; Subtitles.Say("צל", "הוא כמעט גמור! תמשוך אותו, אני מאגף!"); SpawnAdds(m, 3); boss.damageTakenMul = 1.2f; }
+            if (phase == 1 && h < 0.33f) { phase = 2; Subtitles.Say("צל", "הוא כמעט גמור! תמשוך אותו, אני מאגף!"); SpawnAdds(m, 2); boss.damageTakenMul = 1.25f; }
             return false;
         }
 

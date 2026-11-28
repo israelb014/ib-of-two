@@ -38,6 +38,19 @@ namespace IBOfTwo
         void Init()
         {
             Args = System.Environment.GetCommandLineArgs();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var intent = act.Call<AndroidJavaObject>("getIntent"))
+                {
+                    string extra = intent.Call<string>("getStringExtra", "args");
+                    if (!string.IsNullOrEmpty(extra)) { var l = new System.Collections.Generic.List<string>(Args); l.AddRange(extra.Split(' ')); Args = l.ToArray(); }
+                }
+            }
+            catch { }
+#endif
             Headless = Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null;
             NoSave = Has("-nosave") || Has("-autotest");
             Application.targetFrameRate = Application.isMobilePlatform ? 60 : -1;

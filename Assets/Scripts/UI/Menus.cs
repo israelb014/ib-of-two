@@ -157,7 +157,7 @@ namespace IBOfTwo
                 int k = i;
                 bool open = i < save.unlocked;
                 string best = save.bestTimes[i] > 0 ? $"  ·  שיא {save.bestTimes[i] / 60}:{save.bestTimes[i] % 60:00}" : "";
-                var b = AddButton(col, (open ? "" : "🔒 ") + $"משימה {i + 1}: {MissionNames[i]}{best}", () => { if (open) App.LoadMission(k, 0, 0, true); else { Sfx.UI("error"); Hud.Toast("המשימה עדיין נעולה"); } });
+                var b = AddButton(col, (open ? "" : "[נעול] ") + $"משימה {i + 1}: {MissionNames[i]}{best}", () => { if (open) App.LoadMission(k, 0, 0, true); else { Sfx.UI("error"); Hud.Toast("המשימה עדיין נעולה"); } });
                 if (!open) b.GetComponentInChildren<RTLTextMeshPro>().color = Ui.Dim;
                 if (first == null) first = b;
             }
@@ -240,13 +240,13 @@ namespace IBOfTwo
             Header(s, $"חנות נשקים · ${save.money:N0}");
             var tabs = Ui.Rect(s, "tabs", new Vector2(0.04f, 0.8f), new Vector2(0.96f, 0.87f), Vector2.zero, Vector2.zero);
             var h = tabs.gameObject.AddComponent<HorizontalLayoutGroup>(); h.spacing = 12; h.childForceExpandWidth = true; h.childControlWidth = true; h.reverseArrangement = true;
-            Ui.Button(tabs, shopChar == 0 ? "◆ IB" : "IB", () => { shopChar = 0; ShowShop(onBack); });
-            Ui.Button(tabs, shopChar == 1 ? "◆ צל" : "צל", () => { shopChar = 1; ShowShop(onBack); });
+            Ui.Button(tabs, shopChar == 0 ? "• IB" : "IB", () => { shopChar = 0; ShowShop(onBack); });
+            Ui.Button(tabs, shopChar == 1 ? "• צל" : "צל", () => { shopChar = 1; ShowShop(onBack); });
             foreach (WeaponSlot sl in Enum.GetValues(typeof(WeaponSlot)))
             {
                 var slot = sl;
                 string n = sl == WeaponSlot.Primary ? "ראשי" : sl == WeaponSlot.Secondary ? "משני" : "מיוחד";
-                Ui.Button(tabs, (shopSlot == sl ? "◆ " : "") + n, () => { shopSlot = slot; shopSel = null; ShowShop(onBack); });
+                Ui.Button(tabs, (shopSlot == sl ? "• " : "") + n, () => { shopSlot = slot; shopSel = null; ShowShop(onBack); });
             }
             var load = shopChar == 0 ? save.loadoutIB : save.loadoutTsel;
             var list = ColumnArea(s, new Vector2(0.52f, 0.08f), new Vector2(0.96f, 0.78f));
@@ -294,7 +294,7 @@ namespace IBOfTwo
         static void Upgrade(RectTransform col, string label, int price, Action apply, Action onBack)
         {
             var save = SaveData.Current;
-            var b = AddButton(col, price < 0 ? label + "  ✔" : $"{label}  ${price:N0}", () =>
+            var b = AddButton(col, price < 0 ? label + "  (נקנה)" : $"{label}  ${price:N0}", () =>
             {
                 if (price < 0) return;
                 if (save.money < price) { Sfx.UI("error"); Hud.Toast("אין מספיק כסף"); return; }
@@ -346,7 +346,7 @@ namespace IBOfTwo
             string[] tabsN = { "גרפיקה", "סאונד", "שליטה", "קושי", "כתוביות" };
             var tabs = Ui.Rect(s, "tabs", new Vector2(0.04f, 0.8f), new Vector2(0.96f, 0.87f), Vector2.zero, Vector2.zero);
             var h = tabs.gameObject.AddComponent<HorizontalLayoutGroup>(); h.spacing = 10; h.childForceExpandWidth = true; h.childControlWidth = true; h.reverseArrangement = true;
-            for (int i = 0; i < tabsN.Length; i++) { int k = i; Ui.Button(tabs, (settingsTab == i ? "◆ " : "") + tabsN[i], () => { settingsTab = k; ShowSettings(onBack); }, 30); }
+            for (int i = 0; i < tabsN.Length; i++) { int k = i; Ui.Button(tabs, (settingsTab == i ? "• " : "") + tabsN[i], () => { settingsTab = k; ShowSettings(onBack); }, 30); }
             var col = ColumnArea(s, new Vector2(0.25f, 0.06f), new Vector2(0.96f, 0.78f));
             Button first = null;
             switch (settingsTab)
@@ -396,7 +396,7 @@ namespace IBOfTwo
             {
                 string act = a;
                 string label = GameInput.HebrewName.TryGetValue(a, out var hn) ? hn : a;
-                var b = Ui.Button(scroll, $"{label}: {GameInput.I.BindingText(act, scheme)}", null, 28);
+                var b = Ui.Button(scroll, $"{label}: {GameInput.Word(GameInput.I.BindingText(act, scheme))}", null, 28);
                 b.onClick.AddListener(() => Rebind(act, scheme, () => ShowRemap(scheme, onBack)));
                 if (first == null) first = b;
             }
@@ -529,14 +529,14 @@ namespace IBOfTwo
             info = Ui.Text(Ui.Rect(s, "info", new Vector2(0.05f, 0.78f), new Vector2(0.95f, 0.86f), Vector2.zero, Vector2.zero), "", 26, Ui.Sand, TextAlignmentOptions.TopRight);
             var grid = Ui.Rect(s, "grid", new Vector2(0.35f, 0.1f), new Vector2(0.95f, 0.76f), Vector2.zero, Vector2.zero);
             var g = grid.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(250, 70); g.spacing = new Vector2(12, 10); g.startCorner = GridLayoutGroup.Corner.UpperRight;
-            Add(grid, "✕ (Cross)", p => p.buttonSouth.isPressed); Add(grid, "○ (Circle)", p => p.buttonEast.isPressed);
-            Add(grid, "□ (Square)", p => p.buttonWest.isPressed); Add(grid, "△ (Triangle)", p => p.buttonNorth.isPressed);
+            Add(grid, "CROSS", p => p.buttonSouth.isPressed); Add(grid, "CIRCLE", p => p.buttonEast.isPressed);
+            Add(grid, "SQUARE", p => p.buttonWest.isPressed); Add(grid, "TRIANGLE", p => p.buttonNorth.isPressed);
             Add(grid, "L1", p => p.leftShoulder.isPressed); Add(grid, "R1", p => p.rightShoulder.isPressed);
             Add(grid, "L2", p => p.leftTrigger.isPressed); Add(grid, "R2", p => p.rightTrigger.isPressed);
             Add(grid, "L3", p => p.leftStickButton.isPressed); Add(grid, "R3", p => p.rightStickButton.isPressed);
             Add(grid, "CREATE", p => p.selectButton.isPressed); Add(grid, "OPTIONS", p => p.startButton.isPressed);
-            Add(grid, "⬆", p => p.dpad.up.isPressed); Add(grid, "⬇", p => p.dpad.down.isPressed);
-            Add(grid, "⬅", p => p.dpad.left.isPressed); Add(grid, "➡", p => p.dpad.right.isPressed);
+            Add(grid, "D-UP", p => p.dpad.up.isPressed); Add(grid, "D-DOWN", p => p.dpad.down.isPressed);
+            Add(grid, "D-LEFT", p => p.dpad.left.isPressed); Add(grid, "D-RIGHT", p => p.dpad.right.isPressed);
             Add(grid, "PS", p => p.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("systemButton") is var c && c != null && c.isPressed);
             Add(grid, "TOUCHPAD", p => p is UnityEngine.InputSystem.DualShock.DualShockGamepad ds && ds.touchpadButton != null && ds.touchpadButton.isPressed);
             // Sticks and triggers (left side)

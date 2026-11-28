@@ -287,13 +287,16 @@ namespace IBOfTwo
                 case "select": return ps ? "CREATE" : "BACK";
                 case "systemButton": return "PS";
                 case "touchpadButton": return "TOUCHPAD";
-                case "dpad/up": return "⬆";
-                case "dpad/down": return "⬇";
-                case "dpad/left": return "⬅";
-                case "dpad/right": return "➡";
+                case "dpad/up": return "D-UP";
+                case "dpad/down": return "D-DOWN";
+                case "dpad/left": return "D-LEFT";
+                case "dpad/right": return "D-RIGHT";
             }
             return c;
         }
+
+        /// Face-button symbols as words, for plain text (the font has no PlayStation glyphs; badges draw them as sprites).
+        public static string Word(string s) => s == "✕" ? "CROSS" : s == "○" ? "CIRCLE" : s == "□" ? "SQUARE" : s == "△" ? "TRIANGLE" : s;
 
         public static string KeyName(string path)
         {

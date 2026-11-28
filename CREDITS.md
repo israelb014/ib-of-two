@@ -1,0 +1,140 @@
+# קרדיטים · Credits
+
+IB of Two נבנה על ידי Claude (Anthropic) עבור israelb014. כל הנכסים החיצוניים חופשיים לשימוש; רשימת המקורות המלאה:
+
+## דמויות ואנימציות · Mixamo (Adobe)
+- דמויות ואנימציות מ-[Mixamo](https://www.mixamo.com), בשימוש לפי תנאי Mixamo. **קבצי ה-FBX הגולמיים אינם מופצים בריפו** (התיקייה `Assets/ThirdParty/Mixamo` מוחרגת ב-.gitignore); הם כלולים רק בתוך קבצי המשחק הבנויים.
+- דמויות: Swat Guy (IB), Alex (צל), Gas Mask, Steve, Swat, David, Joe, Vanguard (כבדים והקולונל).
+
+## טקסטורות, HDRI ומודלים · Poly Haven (CC0)
+
+### textures
+
+- [asphalt_02](https://polyhaven.com/a/asphalt_02) — Rob Tuytel (CC0)
+- [beige_wall_001](https://polyhaven.com/a/beige_wall_001) — Dimitrios Savva, Rico Cilliers (CC0)
+- [blue_painted_planks](https://polyhaven.com/a/blue_painted_planks) — Rob Tuytel (CC0)
+- [brown_planks_05](https://polyhaven.com/a/brown_planks_05) — Rob Tuytel (CC0)
+- [ceiling_interior](https://polyhaven.com/a/ceiling_interior) — Dimitrios Savva (CC0)
+- [clay_plaster](https://polyhaven.com/a/clay_plaster) — Amal Kumar (CC0)
+- [cliff_side](https://polyhaven.com/a/cliff_side) — James Ray Cock, Jenelle van Heerden, Dario Barresi (CC0)
+- [coast_sand_04](https://polyhaven.com/a/coast_sand_04) — Rob Tuytel, Dario Barresi (CC0)
+- [concrete_block_wall](https://polyhaven.com/a/concrete_block_wall) — Charlotte Baglioni (CC0)
+- [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02) — Rob Tuytel (CC0)
+- [concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) — Dimitrios Savva, Rico Cilliers (CC0)
+- [concrete_tile_facade](https://polyhaven.com/a/concrete_tile_facade) — Charlotte Baglioni (CC0)
+- [concrete_wall_008](https://polyhaven.com/a/concrete_wall_008) — Dario Barresi, Charlotte Baglioni (CC0)
+- [container_side](https://polyhaven.com/a/container_side) — Dimitrios Savva (CC0)
+- [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02) — Jenelle van Heerden, Sergej Majboroda (CC0)
+- [damaged_plaster](https://polyhaven.com/a/damaged_plaster) — Amal Kumar (CC0)
+- [dark_rock_02](https://polyhaven.com/a/dark_rock_02) — Amal Kumar (CC0)
+- [dirty_carpet](https://polyhaven.com/a/dirty_carpet) — Rohit Seervi (CC0)
+- [dry_ground_01](https://polyhaven.com/a/dry_ground_01) — Rob Tuytel (CC0)
+- [floor_tiles_06](https://polyhaven.com/a/floor_tiles_06) — Rob Tuytel (CC0)
+- [forest_ground_04](https://polyhaven.com/a/forest_ground_04) — Rob Tuytel, Rico Cilliers (CC0)
+- [gravel_floor](https://polyhaven.com/a/gravel_floor) — Jenelle van Heerden, Matterfield (CC0)
+- [gravelly_sand](https://polyhaven.com/a/gravelly_sand) — Dario Barresi (CC0)
+- [green_metal_rust](https://polyhaven.com/a/green_metal_rust) — Rob Tuytel (CC0)
+- [hangar_concrete_floor](https://polyhaven.com/a/hangar_concrete_floor) — Dimitrios Savva (CC0)
+- [hessian_230](https://polyhaven.com/a/hessian_230) — colormass, Rico Cilliers (CC0)
+- [large_red_bricks](https://polyhaven.com/a/large_red_bricks) — Rob Tuytel (CC0)
+- [large_sandstone_blocks](https://polyhaven.com/a/large_sandstone_blocks) — Rob Tuytel (CC0)
+- [marble_01](https://polyhaven.com/a/marble_01) — Rob Tuytel (CC0)
+- [metal_grate_rusty](https://polyhaven.com/a/metal_grate_rusty) — Rob Tuytel, Dimitrios Savva (CC0)
+- [metal_plate](https://polyhaven.com/a/metal_plate) — Rob Tuytel (CC0)
+- [mud_cracked_dry_03](https://polyhaven.com/a/mud_cracked_dry_03) — Dario Barresi, Dimitrios Savva (CC0)
+
+### hdris
+
+- [industrial_sunset_puresky](https://polyhaven.com/a/industrial_sunset_puresky) — Jarod Guest, Sergej Majboroda (CC0)
+- [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) — Greg Zaal, Jarod Guest (CC0)
+- [kloofendal_overcast_puresky](https://polyhaven.com/a/kloofendal_overcast_puresky) — Greg Zaal (CC0)
+- [kloppenheim_02_puresky](https://polyhaven.com/a/kloppenheim_02_puresky) — Greg Zaal, Jarod Guest (CC0)
+- [qwantani_afternoon_puresky](https://polyhaven.com/a/qwantani_afternoon_puresky) — Greg Zaal, Jarod Guest (CC0)
+
+### models
+
+- [Barrel_01](https://polyhaven.com/a/Barrel_01) — Jorge Camacho (CC0)
+- [Barrel_02](https://polyhaven.com/a/Barrel_02) — Jorge Camacho (CC0)
+- [WoodenTable_01](https://polyhaven.com/a/WoodenTable_01) — Ethan Place (CC0)
+- [ammo_box](https://polyhaven.com/a/ammo_box) — DanKit (CC0)
+- [barrel_03](https://polyhaven.com/a/barrel_03) — Serhii Khromov (CC0)
+- [bolt_action_rifle_7_62](https://polyhaven.com/a/bolt_action_rifle_7_62) — Mateusz Sadek (CC0)
+- [boulder_01](https://polyhaven.com/a/boulder_01) — Rico Cilliers (CC0)
+- [cardboard_box_01](https://polyhaven.com/a/cardboard_box_01) — Rahul Chaudhary (CC0)
+- [cement_bag](https://polyhaven.com/a/cement_bag) — PierreB3D (CC0)
+- [concrete_road_barrier](https://polyhaven.com/a/concrete_road_barrier) — Amal Kumar (CC0)
+- [concrete_road_barrier_02](https://polyhaven.com/a/concrete_road_barrier_02) — Amal Kumar (CC0)
+- [covered_car](https://polyhaven.com/a/covered_car) — MP (CC0)
+- [dead_quiver_trunk](https://polyhaven.com/a/dead_quiver_trunk) — James Ray Cock, Dario Barresi, Rico Cilliers (CC0)
+- [exterior_aircon_unit](https://polyhaven.com/a/exterior_aircon_unit) — Monsta3D (CC0)
+- [fire_hydrant](https://polyhaven.com/a/fire_hydrant) — Gonçalo Felício (CC0)
+- [flood_lights](https://polyhaven.com/a/flood_lights) — James Ray Cock (CC0)
+- [hand_truck](https://polyhaven.com/a/hand_truck) — Mutanzom3D (CC0)
+- [metal_jerrycan](https://polyhaven.com/a/metal_jerrycan) — Sean Buckley (CC0)
+- [metal_office_desk](https://polyhaven.com/a/metal_office_desk) — Ulan Cabanilla (CC0)
+- [metal_trash_can](https://polyhaven.com/a/metal_trash_can) — GurJas Studios (CC0)
+- [modular_chainlink_fence](https://polyhaven.com/a/modular_chainlink_fence) — James Ray Cock, Amal Kumar (CC0)
+- [modular_electricity_poles](https://polyhaven.com/a/modular_electricity_poles) — James Ray Cock (CC0)
+- [namaqualand_boulder_02](https://polyhaven.com/a/namaqualand_boulder_02) — Greg Zaal, Rico Cilliers (CC0)
+- [namaqualand_boulder_05](https://polyhaven.com/a/namaqualand_boulder_05) — Jenelle van Heerden, Dario Barresi (CC0)
+- [old_military_crate](https://polyhaven.com/a/old_military_crate) — Jack Mava (CC0)
+- [old_tyre](https://polyhaven.com/a/old_tyre) — MP (CC0)
+- [plastic_crate_01](https://polyhaven.com/a/plastic_crate_01) — PierreB3D (CC0)
+- [portable_generator](https://polyhaven.com/a/portable_generator) — James Ray Cock (CC0)
+- [propane_tank](https://polyhaven.com/a/propane_tank) — Slinc (CC0)
+- [rock_face_01](https://polyhaven.com/a/rock_face_01) — Dario Barresi (CC0)
+- [rollershutter_door](https://polyhaven.com/a/rollershutter_door) — MP (CC0)
+- [security_camera_01](https://polyhaven.com/a/security_camera_01) — Alexander Otterbeck, Yann Kervran (CC0)
+- [service_pistol](https://polyhaven.com/a/service_pistol) — Mateusz Sadek (CC0)
+- [shrub_02](https://polyhaven.com/a/shrub_02) — Rico Cilliers (CC0)
+- [steel_frame_shelves_01](https://polyhaven.com/a/steel_frame_shelves_01) — James Ray Cock (CC0)
+- [stick_grenade](https://polyhaven.com/a/stick_grenade) — singaii (CC0)
+- [street_lamp_01](https://polyhaven.com/a/street_lamp_01) — Josh Dean (CC0)
+- [trashbag](https://polyhaven.com/a/trashbag) — Benny Weimer (CC0)
+- [utility_box_01](https://polyhaven.com/a/utility_box_01) — James Ray Cock (CC0)
+- [wooden_barrels_01](https://polyhaven.com/a/wooden_barrels_01) — James Ray Cock (CC0)
+- [wooden_crate_01](https://polyhaven.com/a/wooden_crate_01) — James Ray Cock (CC0)
+- [wooden_military_crate](https://polyhaven.com/a/wooden_military_crate) — Prabhjinder Singh (CC0)
+
+## נשקים · Quaternius (CC0)
+- [Ultimate Gun Pack](https://opengameart.org/content/low-poly-guns-pack) מאת Quaternius — CC0. החומרים הוחלפו בחומרי מתכת/פולימר ריאליסטיים.
+
+## סאונד ומוזיקה (CC0)
+- Kenney — [Interface Sounds](https://kenney.nl/assets/interface-sounds) (CC0)
+- [impactsgunsfx](https://opengameart.org/content/impactsgunsfx) — Eldritch Grim (CC0, OpenGameArt)
+- [gunshot-sounds](https://opengameart.org/content/gunshot-sounds) — Tabasco (CC0, OpenGameArt)
+- [gunshots](https://opengameart.org/content/gunshots) — kurt (CC0, OpenGameArt)
+- [gun-reload-sounds](https://opengameart.org/content/gun-reload-sounds) — SpringySpringo (CC0, OpenGameArt)
+- [handgun-reload-sound-effect](https://opengameart.org/content/handgun-reload-sound-effect) — zer0_sol (CC0, OpenGameArt)
+- [2-gun-reloads](https://opengameart.org/content/2-gun-reloads) — StarNinjas (CC0, OpenGameArt)
+- [gun-reload-sound-effects](https://opengameart.org/content/gun-reload-sound-effects) — BMacZero (CC0, OpenGameArt)
+- [equipment-clicks-iii](https://opengameart.org/content/equipment-clicks-iii) — LFA (CC0, OpenGameArt)
+- [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) — rubberduck (CC0, OpenGameArt)
+- [explosion-0](https://opengameart.org/content/explosion-0) — TinyWorlds (CC0, OpenGameArt)
+- [chunky-explosion](https://opengameart.org/content/chunky-explosion) — Joth (CC0, OpenGameArt)
+- [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) — rubberduck (CC0, OpenGameArt)
+- [wind](https://opengameart.org/content/wind) — IgnasD (CC0, OpenGameArt)
+- [high-traffic-road-sounds](https://opengameart.org/content/high-traffic-road-sounds) — IgnasD (CC0, OpenGameArt)
+- [solo-seagull-sound-effects](https://opengameart.org/content/solo-seagull-sound-effects) — Rango Mango (CC0, OpenGameArt)
+- [ambient-bird-sounds](https://opengameart.org/content/ambient-bird-sounds) — isaiah658 (CC0, OpenGameArt)
+- [epic-main-menu-theme-loop](https://opengameart.org/content/epic-main-menu-theme-loop) — CleytonKauffman (CC0, OpenGameArt)
+- [suspense-0](https://opengameart.org/content/suspense-0) — wipics (CC0, OpenGameArt)
+- [war-theme](https://opengameart.org/content/war-theme) — Spring Spring (CC0, OpenGameArt)
+- [tense-drive](https://opengameart.org/content/tense-drive) — beardalaxy (CC0, OpenGameArt)
+- [action-music-loop](https://opengameart.org/content/action-music-loop) — AppPro (CC0, OpenGameArt)
+- [battle-theme-a](https://opengameart.org/content/battle-theme-a) — cynicmusic (CC0, OpenGameArt)
+- [night-of-the-streets-horrorsuspense](https://opengameart.org/content/night-of-the-streets-horrorsuspense) — nene (CC0, OpenGameArt)
+- [tense-future-loop](https://opengameart.org/content/tense-future-loop) — gmason (CC0, OpenGameArt)
+- [epic-endgame-cinematic](https://opengameart.org/content/epic-endgame-cinematic) — cynicmusic (CC0, OpenGameArt)
+- [war-on-water-tracks](https://opengameart.org/content/war-on-water-tracks) — yd (CC0, OpenGameArt)
+
+## גופנים · Fonts (SIL Open Font License)
+- [Heebo](https://github.com/OdedEzer/heebo) — Oded Ezer (OFL 1.1)
+- [Black Ops One](https://github.com/google/fonts/tree/main/ofl/blackopsone) — James Grieshaber (OFL 1.1)
+
+## קוד צד שלישי
+- [RTLTMPro](https://github.com/pnarimani/RTLTMPro) (MIT) — תמיכה בעברית מימין לשמאל.
+- Unity Input System, URP, ProBuilder, AI Navigation, Animation Rigging — חבילות Unity.
+
+## השראה
+המשחק הוא מחווה מקורית בהשראת ז'אנר משחקי הקו-אופ של שני שכירי חרב. כל הדמויות, השמות, המשימות והעולם בדיוניים ומקוריים.

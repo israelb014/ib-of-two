@@ -28,7 +28,12 @@ namespace IBOfTwo
             CoverField(V(0, 45), new Vector2(54, 40), 8f, "mountain");
             Kit.Building(V(-18, 58), 8, 6, 3f, "concrete_wall_008", "corrugated_iron_02", "concrete_floor_worn_001", new Kit.Door(1, 0.5f));
             Kit.Car(V(6, 52), 20); Kit.Barrier(V(-3, 60), 0); Kit.Barrier(V(3, 60), 0);
-            for (int i = 0; i < 8; i++) Kit.Prop(i % 2 == 0 ? "boulder_01" : "namaqualand_boulder_02", V(R(-28, 28), R(5, 100)), R(0, 360), R(1.2f, 2.4f), CoverKind.None);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 bp = V(R(-28, 28), R(5, 100)); float br = R(0, 360), bs = R(1.2f, 2.4f);
+                if (Fx.Low) Kit.Box(bp, new Vector3(bs * 1.6f, bs * 0.9f, bs * 1.3f), "dark_rock_02", br, CoverKind.Low, 0.5f, null, "rock");
+                else Kit.Prop(i % 2 == 0 ? "boulder_01" : "namaqualand_boulder_02", bp, br, bs, CoverKind.None);
+            }
             // Gorge + bridge (z 100-130): ground stops, bridge 10 m wide
             Kit.Box(V(0, 115, -1f), new Vector3(10, 1f, 32), "metal_plate", 0, CoverKind.None, 0.3f, null, "bridge");
             Kit.LowWall(V(-5.2f, 115), 90, 32, "metal_grate_rusty"); Kit.LowWall(V(5.2f, 115), 90, 32, "metal_grate_rusty");

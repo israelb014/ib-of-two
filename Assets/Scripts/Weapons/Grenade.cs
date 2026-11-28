@@ -15,6 +15,7 @@ namespace IBOfTwo
             foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
             var sc = go.AddComponent<SphereCollider>(); sc.radius = 0.08f;
             var g = go.AddComponent<Grenade>(); g.owner = owner;
+            if (owner.profile.kind == EnemyKind.Boss) { g.damage = 110f; g.radius = 5.5f; }
             g.rb = go.AddComponent<Rigidbody>(); g.rb.mass = 0.5f; g.rb.linearDamping = 0.2f; g.rb.angularDamping = 0.5f;
             g.rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             g.rb.linearVelocity = Ballistic(from, target, 38f);

@@ -128,7 +128,7 @@ namespace IBOfTwo
 
         // ------------------------------------------------------------------ cover pieces
         public static void Sandbags(Vector3 pos, float rotY, float len = 3f, float h = 1.05f) => Box(pos, new Vector3(len, h, 0.75f), "hessian_230", rotY, CoverKind.Low, 1.5f, null, "sandbags");
-        public static void Barrier(Vector3 pos, float rotY) { if (PropFit(Random.value < 0.5f ? "concrete_road_barrier" : "concrete_road_barrier_02", pos, rotY, 2.4f, CoverKind.Low) == null) Box(pos, new Vector3(2.4f, 1.0f, 0.6f), "concrete_floor_worn_001", rotY, CoverKind.Low, 0.6f, null, "barrier"); }
+        public static void Barrier(Vector3 pos, float rotY) { if (!Fx.Low && PropFit(Random.value < 0.5f ? "concrete_road_barrier" : "concrete_road_barrier_02", pos, rotY, 2.4f, CoverKind.Low) == null) Box(pos, new Vector3(2.4f, 1.0f, 0.6f), "concrete_floor_worn_001", rotY, CoverKind.Low, 0.6f, null, "barrier"); }
         static readonly string[] crates = { "wooden_crate_01", "wooden_military_crate", "wooden_crate_01", "cardboard_box_01" };
         public static void Crate(Vector3 pos, float rotY, float s = 1.1f) { if (PropFit(crates[Random.Range(0, crates.Length)], pos, rotY, s * 1.15f, CoverKind.Low) == null) Box(pos, Vector3.one * s, "brown_planks_05", rotY, CoverKind.Low, 1f, null, "crate"); }
 
