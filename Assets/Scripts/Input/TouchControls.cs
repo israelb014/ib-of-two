@@ -71,7 +71,7 @@ namespace IBOfTwo
             var anchor = new Vector2(0, 1);
             pos = new Vector2(-pos.x, pos.y);
             var r = Ui.Rect(root, "cmd:" + label, anchor, anchor, pos - new Vector2(58, 26), pos + new Vector2(58, 26));
-            var bt = Ui.Button(r, label, a, 24);
+            var bt = Ui.Button(r, label, a, 19);
             ((RectTransform)bt.transform).anchorMin = Vector2.zero; ((RectTransform)bt.transform).anchorMax = Vector2.one;
         }
 
