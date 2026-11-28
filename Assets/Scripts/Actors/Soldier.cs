@@ -274,7 +274,7 @@ namespace IBOfTwo
                 float mul = Aggro.OverkillActive && team == Team.Players ? 2f : 1f;
                 if (team == Team.Enemies && w.data.kind == WeaponKind.Sniper) mul *= 0.45f;
                 if (team == Team.Enemies && w.data.kind == WeaponKind.Shotgun) mul *= 0.8f;
-                if (team == Team.Enemies && w.data.kind == WeaponKind.LMG) mul *= profile.kind == EnemyKind.Boss ? 0.32f : 0.6f;
+                if (team == Team.Enemies && w.data.kind == WeaponKind.LMG) mul *= profile.kind == EnemyKind.Boss ? 0.32f : 0.42f;
                 if (team == Team.Players && playerIndex == 1 && !IsHumanControlled) mul *= 0.9f;
                 if (w.Fire(this, aimPoint, spread, mul, infinite || team == Team.Enemies && w.data.slot == WeaponSlot.Primary && false))
                 {

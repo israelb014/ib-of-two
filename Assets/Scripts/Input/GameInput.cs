@@ -147,6 +147,7 @@ namespace IBOfTwo
         void Update()
         {
             if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) SetScheme(Scheme.Touch);
+            if (System.Array.IndexOf(App.Args, "-touch") >= 0 && scheme != Scheme.Touch) SetScheme(Scheme.Touch);
             var st = SaveData.Current?.settings ?? new Settings();
             var f = new Frame();
             f.move = move.ReadValue<Vector2>();

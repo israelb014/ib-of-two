@@ -63,6 +63,7 @@ namespace IBOfTwo
             Sfx.Ensure(); Fx.Ensure(); GameInput.Ensure(); PostFx.Ensure(); Hud.Ensure(); Callouts.Hook();
             CreateCamera();
             testMode = Has("-autotest") || Has("-perf") || Has("-shots");
+            if (Has("-touch")) GameInput.SetScheme(Scheme.Touch);
             if (testMode) { StartCoroutine(Tests.Run(this)); return; }
             Menus.Ensure();
             Menus.ShowMain();

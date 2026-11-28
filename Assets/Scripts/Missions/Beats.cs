@@ -152,7 +152,8 @@ namespace IBOfTwo
             var me = IB != null ? IB.transform.position : advance;
             foreach (var s in alive) if (s != null && !s.IsDead) { float d = Vector3.Distance(me, s.transform.position); if (d < bd) { bd = d; best = s; } }
             if (best == null) return advance;
-            return Vector3.Distance(me, advance) > 25f ? Vector3.Lerp(me, advance, 0.6f) : best.transform.position;
+            if (Mathf.Abs(best.transform.position.y - me.y) > 2.5f) return best.transform.position; // other floor: path there via stairs
+            return Vector3.Distance(me, advance) > 25f && Mathf.Abs(advance.y - me.y) < 2.5f ? Vector3.Lerp(me, advance, 0.6f) : best.transform.position;
         }
 
         public override void End(Mission m) { }

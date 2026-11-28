@@ -50,6 +50,7 @@ namespace IBOfTwo
             Kit.Box(V(0, 215, 4f), new Vector3(60, 0.05f, 30), "concrete_floor_worn_001", 0, CoverKind.None, 0.25f, null, "yard");
             for (int i = 0; i < 6; i++) { float a = i * 60; MK.Piece(V(0, 215, 4f) + Quaternion.Euler(0, a, 0) * Vector3.forward * 12f, a, "mountain"); }
             Kit.Wall(V(-30, 232, 4f), V(30, 232, 4f), 3.4f, 0.6f, "concrete_block_wall", 0.5f, 7f, 3.4f);
+            Kit.Sandbags(V(-6, 238, 4f), 0, 3f); Kit.Sandbags(V(6, 239, 4f), 0, 3f); Kit.Barrier(V(0, 244, 4f), 0);
             for (int i = 0; i < 4; i++) Watchtower(V(i < 2 ? -24 : 24, i % 2 == 0 ? 245 : 290, 4f));
             CoverField(V(0, 265, 4f), new Vector2(50, 50), 8f, "mountain");
             Kit.Building(V(-16, 262, 4f), 12, 10, 3.6f, "concrete_wall_008", "concrete_floor_worn_001", "concrete_floor_worn_001", new Kit.Door(1, 0.5f, 2f));
@@ -100,10 +101,9 @@ namespace IBOfTwo
                 new Wave(2, Ring(V(0, 215, 4f), 22, 6, EnemyKind.Rusher, 40)),
                 new Wave(2, Ring(V(0, 215, 4f), 22, 3, EnemyKind.Heavy, 0))).CP(V(0, 214.5f, 4f), V(0, 215.5f, 4f), 0));
             beats.Add(new Fight("פרצו אל החצר הפנימית", V(0, 290, 4f),
-                new Wave(0, S(EnemyKind.Rifleman, -10, 250, 180, 4f), S(EnemyKind.Rifleman, 10, 254, 180, 4f), S(EnemyKind.Sniper, -24, 245, 180, 9f), S(EnemyKind.Sniper, 24, 290, 180, 9f), S(EnemyKind.Grenadier, 0, 262, 180, 4f)),
-                new Wave(2, S(EnemyKind.Heavy, 0, 272, 180, 4f), S(EnemyKind.Rifleman, -16, 270, 180, 4f), S(EnemyKind.Shotgunner, 16, 268, 180, 4f), S(EnemyKind.Rusher, 8, 275, 180, 4f)),
-                new Wave(2, S(EnemyKind.Heavy, -12, 288, 180, 4f), S(EnemyKind.Rifleman, 12, 290, 180, 4f), S(EnemyKind.Rifleman, 0, 292, 180, 4f)),
-                new Wave(1, S(EnemyKind.Rifleman, -8, 296, 180, 4f), S(EnemyKind.Rifleman, 8, 298, 180, 4f), S(EnemyKind.Grenadier, 0, 300, 180, 4f), S(EnemyKind.Rusher, -14, 298, 180, 4f))).CP(V(-2, 236, 4f), V(2, 235, 4f), 0));
+                new Wave(0, S(EnemyKind.Rifleman, -10, 252, 180, 4f), S(EnemyKind.Rifleman, 10, 256, 180, 4f), S(EnemyKind.Sniper, 24, 290, 180, 9f), S(EnemyKind.Grenadier, 0, 264, 180, 4f)),
+                new Wave(1, S(EnemyKind.Heavy, 0, 274, 180, 4f), S(EnemyKind.Rifleman, -16, 272, 180, 4f), S(EnemyKind.Shotgunner, 16, 270, 180, 4f)),
+                new Wave(1, S(EnemyKind.Rifleman, -8, 294, 180, 4f), S(EnemyKind.Rusher, 8, 296, 180, 4f), S(EnemyKind.Grenadier, 0, 298, 180, 4f))).CP(V(-2, 236, 4f), V(2, 235, 4f), 0));
             beats.Add(new Charges(new[] { V(-3.8f, 306, 4f), V(3.8f, 306, 4f) }).CP(V(-2, 296, 4f), V(2, 295, 4f), 0));
             beats.Add(new Talk(("מפעיל", "האנטנה מושבתת. המסוק בדרך – שלוש דקות."), ("צל", "שלוש דקות? הם שולחים את כל מה שיש להם!")));
             beats.Add(new Act(m => { Explosive.Blast(V(0, 306, 9f), 8, 0, null); }, false));

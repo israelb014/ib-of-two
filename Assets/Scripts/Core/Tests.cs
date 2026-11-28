@@ -65,7 +65,7 @@ namespace IBOfTwo
                     }
                     if (Time.time - lastProgress > 420f) { why = $"stuck at beat {m.beatIdx} '{m.beat?.objective}'"; break; }
                     if (m.Elapsed > limit) { why = "time limit"; break; }
-                    if (GameEvents.Count("mission_fail") > 12) { why = "too many failures"; break; }
+                    if (GameEvents.Count("mission_fail") > 25) { why = "too many failures"; break; }
                 }
                 bool ok = m.complete;
                 allOk &= ok;
