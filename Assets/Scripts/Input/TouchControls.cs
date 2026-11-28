@@ -47,11 +47,11 @@ namespace IBOfTwo
             Btn("Sprint", "ריצה", new Vector2(330, 120), 90, v => GameInput.tSprint = v, false, false, true);
             Btn("Feign", "מת", new Vector2(-700, 290), 74, v => GameInput.tFeign = v);
             // Commands + pause (top)
-            Cmd("התקדם", new Vector2(-560, -60), () => Cmd(PartnerBrain.Order.Advance));
-            Cmd("החזק", new Vector2(-400, -60), () => Cmd(PartnerBrain.Order.Hold));
-            Cmd("אליי", new Vector2(-240, -60), () => Cmd(PartnerBrain.Order.Regroup));
-            Cmd("מצב", new Vector2(-80, -60), () => (Soldier.Players[1]?.brain as PartnerBrain)?.ToggleMode());
-            Cmd("עצור", new Vector2(80, -60), () => App.TogglePause(), true);
+            Cmd("התקדם", new Vector2(-570, -50), () => Cmd(PartnerBrain.Order.Advance));
+            Cmd("החזק", new Vector2(-445, -50), () => Cmd(PartnerBrain.Order.Hold));
+            Cmd("אליי", new Vector2(-320, -50), () => Cmd(PartnerBrain.Order.Regroup));
+            Cmd("מצב", new Vector2(-195, -50), () => (Soldier.Players[1]?.brain as PartnerBrain)?.ToggleMode());
+            Cmd("עצור", new Vector2(-70, -50), () => App.TogglePause(), true);
         }
 
         static void Cmd(PartnerBrain.Order o) => (Soldier.Players[1]?.brain as PartnerBrain)?.Command(o);
@@ -69,8 +69,8 @@ namespace IBOfTwo
         void Cmd(string label, Vector2 pos, System.Action a, bool rightAnchor = false)
         {
             var anchor = new Vector2(0, 1);
-            pos = new Vector2(-pos.x + 160, pos.y);
-            var r = Ui.Rect(root, "cmd:" + label, anchor, anchor, pos - new Vector2(70, 28), pos + new Vector2(70, 28));
+            pos = new Vector2(-pos.x, pos.y);
+            var r = Ui.Rect(root, "cmd:" + label, anchor, anchor, pos - new Vector2(58, 26), pos + new Vector2(58, 26));
             var bt = Ui.Button(r, label, a, 24);
             ((RectTransform)bt.transform).anchorMin = Vector2.zero; ((RectTransform)bt.transform).anchorMax = Vector2.one;
         }
