@@ -13,9 +13,11 @@ namespace IBOfTwo
         public static void Ensure(Transform canvas)
         {
             if (I != null) return;
-            var r = Ui.Fill(canvas, "Touch");
-            r.SetAsFirstSibling();
-            I = r.gameObject.AddComponent<TouchControls>();
+            // The controller lives on an always-active holder; only the child 'root' is shown/hidden.
+            var holder = Ui.Fill(canvas, "TouchHolder");
+            holder.SetAsFirstSibling();
+            var r = Ui.Fill(holder, "Touch");
+            I = holder.gameObject.AddComponent<TouchControls>();
             I.root = r;
             I.Build();
         }
@@ -32,18 +34,18 @@ namespace IBOfTwo
             var stick = stickArea.gameObject.AddComponent<VirtualStick>();
             stick.Build();
             // Buttons (right side)
-            Btn("Fire", "ירי", new Vector2(-170, 210), 150, v => GameInput.tFire = v, true);
-            Btn("Aim", "כוונת", new Vector2(-370, 150), 100, v => GameInput.tAim = v, false, true);
-            Btn("Cover", "מחסה", new Vector2(-150, 400), 100, v => GameInput.tCover = v);
-            Btn("Interact", "פעולה", new Vector2(-330, 330), 96, v => GameInput.tInteract = v);
-            Btn("Reload", "טען", new Vector2(-480, 260), 86, v => GameInput.tReload = v);
-            Btn("Switch", "נשק", new Vector2(-120, 560), 84, v => GameInput.tSwitch = v);
-            Btn("Grenade", "רימון", new Vector2(-280, 500), 84, v => GameInput.tGrenade = v);
-            Btn("Melee", "קת", new Vector2(-430, 430), 84, v => GameInput.tMelee = v);
-            Btn("Crouch", "כריעה", new Vector2(-560, 140), 80, v => GameInput.tCrouch = v);
-            Btn("Overkill", "OK", new Vector2(-560, 560), 80, v => GameInput.tOverkill = v);
+            Btn("Fire", "ירי", new Vector2(-170, 360), 150, v => GameInput.tFire = v, true);
+            Btn("Aim", "כוונת", new Vector2(-370, 300), 100, v => GameInput.tAim = v, false, true);
+            Btn("Cover", "מחסה", new Vector2(-150, 550), 100, v => GameInput.tCover = v);
+            Btn("Interact", "פעולה", new Vector2(-330, 480), 96, v => GameInput.tInteract = v);
+            Btn("Reload", "טען", new Vector2(-480, 410), 86, v => GameInput.tReload = v);
+            Btn("Switch", "נשק", new Vector2(-120, 710), 84, v => GameInput.tSwitch = v);
+            Btn("Grenade", "רימון", new Vector2(-280, 650), 84, v => GameInput.tGrenade = v);
+            Btn("Melee", "קת", new Vector2(-430, 580), 84, v => GameInput.tMelee = v);
+            Btn("Crouch", "כריעה", new Vector2(-560, 290), 80, v => GameInput.tCrouch = v);
+            Btn("Overkill", "OK", new Vector2(-560, 710), 80, v => GameInput.tOverkill = v);
             Btn("Sprint", "ריצה", new Vector2(330, 120), 90, v => GameInput.tSprint = v, false, false, true);
-            Btn("Feign", "מת", new Vector2(-700, 140), 74, v => GameInput.tFeign = v);
+            Btn("Feign", "מת", new Vector2(-700, 290), 74, v => GameInput.tFeign = v);
             // Commands + pause (top)
             Cmd("התקדם", new Vector2(-560, -60), () => Cmd(PartnerBrain.Order.Advance));
             Cmd("החזק", new Vector2(-400, -60), () => Cmd(PartnerBrain.Order.Hold));
@@ -66,7 +68,8 @@ namespace IBOfTwo
 
         void Cmd(string label, Vector2 pos, System.Action a, bool rightAnchor = false)
         {
-            var anchor = new Vector2(1, 1);
+            var anchor = new Vector2(0, 1);
+            pos = new Vector2(-pos.x + 160, pos.y);
             var r = Ui.Rect(root, "cmd:" + label, anchor, anchor, pos - new Vector2(70, 28), pos + new Vector2(70, 28));
             var bt = Ui.Button(r, label, a, 24);
             ((RectTransform)bt.transform).anchorMin = Vector2.zero; ((RectTransform)bt.transform).anchorMax = Vector2.one;
