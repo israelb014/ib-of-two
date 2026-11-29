@@ -12,8 +12,8 @@ namespace IBOfTwo.EditorTools
     /// Player settings, layers, URP quality tiers (Mobile / PC) and the single boot scene.
     public static class ProjectConfig
     {
-        public const string Version = "1.1.0";
-        public const int AndroidCode = 2;
+        public const string Version = "1.2.0";
+        public const int AndroidCode = 3;
         public const string Bundle = "com.israelb014.iboftwo";
 
         public static void Apply()

@@ -12,10 +12,12 @@ namespace IBOfTwo
     public static class Kit
     {
         public static Transform root;
+        /// Words for shop / door signs in the current mission (set by the mission before building).
+        public static string[] Signs;
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
         public static readonly List<GameObject> statics = new List<GameObject>();
 
-        public static void Begin(Transform r) { root = r; statics.Clear(); }
+        public static void Begin(Transform r) { root = r; statics.Clear(); Signs = null; }
 
         /// Textures that read badly (near-black facade, flat green) are swapped for better Poly Haven ones.
         static readonly Dictionary<string, string> alias = new Dictionary<string, string>
@@ -33,6 +35,25 @@ namespace IBOfTwo
             if (fam == null) return mat;
             int h = Mathf.Abs(Mathf.RoundToInt(p.x * 7.3f + p.z * 3.1f + p.y * 1.7f)) % fam.Length;
             return fam[h];
+        }
+
+        static readonly Dictionary<string, Material> tpMats = new Dictionary<string, Material>();
+        /// Triplanar version of a world material (PC tier): no stretching on slopes, two blended scales against repetition.
+        public static Material TP(string id, float tiling)
+        {
+            var src = M(id);
+            if (Fx.Low || App.Headless) return src;
+            string key = id + "@" + tiling;
+            if (tpMats.TryGetValue(key, out var m) && m) return m;
+            var sh = Shader.Find("IBOfTwo/TriplanarLit");
+            if (sh == null) return src;
+            m = new Material(sh) { name = "tp_" + id };
+            m.SetTexture("_BaseMap", src.GetTexture("_BaseMap"));
+            if (src.HasProperty("_BumpMap") && src.GetTexture("_BumpMap") != null) m.SetTexture("_BumpMap", src.GetTexture("_BumpMap"));
+            m.SetTexture("_DetailMap", Res.Load<Texture2D>("Gen/Tex/grunge"));
+            m.SetFloat("_Scale", tiling); m.SetFloat("_Smoothness", src.GetFloat("_Smoothness") * 0.8f);
+            m.SetColor("_BaseColor", src.GetColor("_BaseColor"));
+            tpMats[key] = m; return m;
         }
 
         public static Material M(string id)
@@ -87,6 +108,7 @@ namespace IBOfTwo
         {
             var g = Box(center - Vector3.up * 0.5f, new Vector3(size.x, 0.5f, size.y), mat, 0, CoverKind.None, uv, null, "ground");
             g.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            g.GetComponent<MeshRenderer>().sharedMaterial = TP(mat, uv * 1.6f);
             return g;
         }
 
@@ -197,6 +219,20 @@ namespace IBOfTwo
                     trimMB.Box(L(len / 2, h + 0.78f, 0.12f), new Vector3(len + 0.46f, 0.07f, 0.26f));
                 }
             }
+            // Downpipe at the wall end, AC units and a sign over the door.
+            if (roofed && h >= 2.6f && rng.NextDouble() < 0.55)
+            {
+                trimMB.Box(L(len - 0.14f, (h + 0.3f) / 2f, t / 2 + 0.08f), new Vector3(0.09f, h + 0.3f, 0.09f));
+                trimMB.Box(L(len - 0.14f, 0.12f, t / 2 + 0.16f), new Vector3(0.09f, 0.09f, 0.22f));
+            }
+            if (!App.Headless && roofed && door != null && Signs != null && Signs.Length > 0 && rng.NextDouble() < 0.6)
+                Dress.Sign(holder, L((g0 + g1) / 2, Mathf.Min(gapH + 0.4f, h - 0.45f), t / 2 + 0.03f), Mathf.Clamp(door.width + 0.7f, 1.4f, 3.2f), Signs[rng.Next(Signs.Length)], rng);
+            if (!App.Headless && !Fx.Low && roofed && h >= 3f && len > 4f && rng.NextDouble() < 0.4)
+            {
+                float u = 1.2f + (float)rng.NextDouble() * (len - 2.4f);
+                if (door == null || Mathf.Abs(u - (g0 + g1) / 2) > door.width)
+                    Dress.VisualProp("exterior_aircon_unit", holder, L(u, h - 1.25f, t / 2 + 0.28f), sx > 0 ? 0 : 180, new Vector3(0.85f, 0.65f, 0.45f), true);
+            }
             if (!App.Headless)
             {
                 Dress.Emit(trimMB, holder, "trim", M(trim));
@@ -204,7 +240,7 @@ namespace IBOfTwo
                 Dress.Emit(wallMB, holder, "parapet", M(mat));
                 // Grime along the wall foot and the occasional leak streak under the cornice.
                 Dress.Decal("grime", a + d * 0.5f + Vector3.up * 0.7f + outward * 0.2f, -outward, new Vector3(len, 1.6f, 0.8f));
-                if (h > 3f && rng.NextDouble() < 0.6) Dress.Decal("leak", a + d * (float)(0.2 + rng.NextDouble() * 0.6) + Vector3.up * (h - 1.1f) + outward * 0.2f, -outward, new Vector3(1.2f, 2f, 0.8f));
+                if (h > 3f && rng.NextDouble() < 0.6) Dress.Decal(rng.NextDouble() < 0.5 ? "leak" : "rust", a + d * (float)(0.2 + rng.NextDouble() * 0.6) + Vector3.up * (h - 1.1f) + outward * 0.2f, -outward, new Vector3(1.2f, 2f, 0.8f));
                 Dress.Clutter(a, b, outward, rng, door != null ? door.at : -1, door != null ? door.width : 0);
             }
         }
@@ -226,6 +262,22 @@ namespace IBOfTwo
             var go = Box(Vector3.zero, new Vector3(width, 0.25f, hyp), mat, 0, CoverKind.None, 0.5f, null, "ramp");
             go.transform.position = (a + b) * 0.5f;
             go.transform.rotation = Quaternion.Euler(-slope, yaw, 0);
+            if (!App.Headless && d.y > 1f)
+            {
+                // Hand rails: vertical posts and a sloped top rail on both sides.
+                var mb = new Dress.MB();
+                Vector3 side = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+                var rr = Quaternion.LookRotation(d.normalized);
+                foreach (float sgn in new[] { -1f, 1f })
+                {
+                    Vector3 o = side * sgn * (width / 2 - 0.06f) + Vector3.up * 0.12f;
+                    int n = Mathf.Max(2, Mathf.RoundToInt(d.magnitude / 1.4f));
+                    for (int i = 0; i <= n; i++) { Vector3 p = Vector3.Lerp(a, b, i / (float)n) + o; mb.Box(p + Vector3.up * 0.5f, new Vector3(0.05f, 1f, 0.05f)); }
+                    mb.Box((a + b) * 0.5f + o + Vector3.up * 1.0f, new Vector3(0.06f, 0.06f, d.magnitude), 0, rr);
+                    mb.Box((a + b) * 0.5f + o + Vector3.up * 0.55f, new Vector3(0.04f, 0.04f, d.magnitude), 0, rr);
+                }
+                Dress.Emit(mb, root, "ramprail", M("metal_plate"));
+            }
             return go;
         }
 
@@ -324,7 +376,7 @@ namespace IBOfTwo
             mesh.uv = uvs;
             mesh.RecalculateTangents(); mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = M(mat);
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = TP(mat, Mathf.Max(0.06f, uv * 1.4f));
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             go.isStatic = true;
             statics.Add(go);

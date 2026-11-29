@@ -53,6 +53,21 @@ namespace IBOfTwo
             }
         }
 
+        static Sprite fadeL;
+        /// Horizontal fade: transparent on the left, opaque on the right (smoothstep), for panel backdrops without a hard edge.
+        public static Sprite FadeLeft
+        {
+            get
+            {
+                if (fadeL != null) return fadeL;
+                int w = 256; var t = new Texture2D(w, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int x = 0; x < w; x++) { float a = Mathf.SmoothStep(0f, 1f, x / (float)(w - 1)); t.SetPixel(x, 0, new Color(1, 1, 1, a)); }
+                t.Apply();
+                fadeL = Sprite.Create(t, new Rect(0, 0, w, 1), new Vector2(0.5f, 0.5f));
+                return fadeL;
+            }
+        }
+
         public static Sprite Round
         {
             get

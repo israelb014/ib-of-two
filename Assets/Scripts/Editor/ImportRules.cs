@@ -65,6 +65,8 @@ namespace IBOfTwo.EditorTools
                 c.lockRootRotation = true; c.keepOriginalOrientation = true;
                 c.lockRootHeightY = true; c.keepOriginalPositionY = true;
                 c.lockRootPositionXZ = true; c.keepOriginalPositionXZ = true;
+                // Rifle cover idle = the held end pose of Mixamo's "Taking Cover Against A Wall With Rifle".
+                if (name == "CoverRifle_Idle") { c.firstFrame = Mathf.Max(c.firstFrame, c.lastFrame - 14); c.loopTime = true; c.loopPose = true; }
                 clips[i] = c;
             }
             mi.clipAnimations = clips;
@@ -84,7 +86,18 @@ namespace IBOfTwo.EditorTools
                 a.overridden = true; a.maxTextureSize = 1024; a.format = TextureImporterFormat.ASTC_6x6;
                 ti.SetPlatformTextureSettings(a);
             }
-            if (assetPath.Contains("/HDRI/")) { ti.textureShape = TextureImporterShape.TextureCube; ti.sRGBTexture = true; ti.maxTextureSize = 2048; }
+            if (assetPath.Contains("/HDRI/"))
+            {
+                if (assetPath.EndsWith("_4k.hdr"))
+                {
+                    // Panoramic sky: one 2D lat-long image, no mipmaps (no seam where the image wraps), clamped at the poles.
+                    ti.textureShape = TextureImporterShape.Texture2D; ti.sRGBTexture = true; ti.mipmapEnabled = false;
+                    ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                    ti.maxTextureSize = 4096; ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                    var an = ti.GetPlatformTextureSettings("Android"); an.overridden = true; an.maxTextureSize = 2048; an.format = TextureImporterFormat.ASTC_HDR_6x6; ti.SetPlatformTextureSettings(an);
+                }
+                else { ti.textureShape = TextureImporterShape.TextureCube; ti.sRGBTexture = true; ti.maxTextureSize = 2048; }
+            }
         }
 
         void OnPreprocessAudio()

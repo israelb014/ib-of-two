@@ -9,12 +9,13 @@ import java.io.File;
 
 /** Opens the system installer for a downloaded APK (asks for the "install unknown apps" permission first if needed). */
 public class Installer {
-    public static void install(Activity activity, String path) {
+    /** Returns true when the installer was opened, false when the user was sent to grant the permission first. */
+    public static boolean install(Activity activity, String path) {
         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
             Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
             s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(s);
-            return;
+            return false;
         }
         File f = new File(path);
         Uri uri = Uri.parse("content://" + activity.getPackageName() + ".apk/" + f.getName());
@@ -22,5 +23,6 @@ public class Installer {
         i.setDataAndType(uri, "application/vnd.android.package-archive");
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
         activity.startActivity(i);
+        return true;
     }
 }

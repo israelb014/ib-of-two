@@ -19,8 +19,8 @@ namespace IBOfTwo
             grunts = new[] { "Enemy_Security", "Enemy_Suit", "Enemy_GasMask" };
             startPos = V(0, -18); startPos2 = V(2, -20); startYaw = 0;
             briefCamPos = V(-60, -40, 35); briefCamLook = V(0, 22, 14);
-            Seed(55);
-            Kit.Sky("industrial_sunset_puresky", 0.9f, 250, new Color(0.7f, 0.55f, 0.45f), 0.0035f, 1.0f);
+            Seed(55); Kit.Signs = new[] { "קבלה", "הנהלה", "חדר ישיבות" };
+            Kit.Sky("sunset_jhbcentral", 0.8f, 250, new Color(0.7f, 0.55f, 0.45f), 0.0035f, 1.0f);
             Kit.Sun(new Vector3(18, 250, 0), new Color(1f, 0.72f, 0.5f), 1.25f);
             // Street + plaza in front of the tower
             Kit.Ground(V(0, 0), new Vector2(160, 160), "asphalt_02", 0.15f);

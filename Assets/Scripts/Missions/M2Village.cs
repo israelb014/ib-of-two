@@ -16,8 +16,8 @@ namespace IBOfTwo
             grunts = new[] { "Enemy_Militia", "Enemy_Thug" };
             startPos = V(0, -10); startPos2 = V(2, -12); startYaw = 0;
             briefCamPos = V(-30, 95, 14); briefCamLook = V(0, 140, 2);
-            Seed(22);
-            Kit.Sky("qwantani_afternoon_puresky", 1.0f, 120, new Color(0.85f, 0.75f, 0.6f), 0.004f, 1.15f);
+            Seed(22); Kit.Signs = new[] { "מכולת", "קפה", "מאפייה", "מספרה", "חלפים", "ירקות" };
+            Kit.Sky("wasteland_clouds", 0.55f, 120, new Color(0.85f, 0.75f, 0.6f), 0.004f, 1.15f);
             Kit.Sun(new Vector3(42, 60, 0), new Color(1f, 0.9f, 0.75f), 1.55f);
             // Dunes around a flat playable valley.
             Kit.Heightfield(V(0, 160), 420, 120, (x, z) => { float d = Mathf.Max(0, Mathf.Abs(x) - 34f); return Mathf.Min(d * 0.35f, 22f) * (0.6f + Dunes(x, z) / 10f) + Dunes(x, z) * Mathf.Clamp01(d / 20f) - 0.05f; }, "coast_sand_04", 0.06f);

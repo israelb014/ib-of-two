@@ -310,14 +310,98 @@ namespace IBOfTwo
                     if (VisualProp("exterior_aircon_unit", box.transform, new Vector3(0, -size.y / 2, 0), 0, size, false) != null) HideBox(box);
                     break;
                 case "rack": Rack(box, size); break;
-                case "pillar": Cap(box, size, Trim(mat), 0.18f, 0.08f); break;
+                case "pillar": Column(box, size, Trim(mat)); break;
+                case "gatehouse": case "tower": case "tower2": case "platform": case "plateau": case "plateau2": case "bridge": case "radarBase": case "mezzanine":
+                    Block(box, size, mat, name == "gatehouse" || name == "tower" || name == "tower2" || name == "bridge", name == "tower" || name == "tower2" || name == "bridge"); break;
                 case "fountain":
                     { var mb = new MB(); mb.Box(new Vector3(0, size.y / 2 - 0.05f, 0), new Vector3(size.x - 0.5f, 0.05f, size.z - 0.5f)); Emit(mb, box.transform, "water", Kit.M("water")); Cap(box, size, "brushed_concrete", 0.12f, 0.08f, false); }
                     break;
                 case "bound": Bound(box, size, mat); break;
-                case "slab": { var mb = new MB(); mb.uvScale = 0.4f; mb.Box(new Vector3(0, -size.y / 2 - 0.012f, 0), new Vector3(size.x - 0.02f, 0.02f, size.z - 0.02f), 0, null, true); Emit(mb, box.transform, "ceiling", Kit.M("ceiling_interior")); } break;
+                case "slab": { var mb = new MB(); mb.uvScale = 1f / 1.2f; mb.Box(new Vector3(0, -size.y / 2 - 0.012f, 0), new Vector3(size.x - 0.02f, 0.02f, size.z - 0.02f), 0, null, true); mb.uvScale = 1f / 1.2f; Emit(mb, box.transform, "ceiling", Kit.M("acoustic_ceiling")); } break;
                 case "pole": break;
             }
+        }
+
+        /// Column with a stepped base and capital.
+        static void Column(GameObject box, Vector3 size, string trim)
+        {
+            var mb = new MB(); float y0 = -size.y / 2, y1 = size.y / 2;
+            mb.Box(new Vector3(0, y0 + 0.06f, 0), new Vector3(size.x + 0.26f, 0.12f, size.z + 0.26f), 0, null, true);
+            mb.Box(new Vector3(0, y0 + 0.2f, 0), new Vector3(size.x + 0.14f, 0.16f, size.z + 0.14f));
+            mb.Box(new Vector3(0, y1 - 0.24f, 0), new Vector3(size.x + 0.12f, 0.14f, size.z + 0.12f));
+            mb.Box(new Vector3(0, y1 - 0.08f, 0), new Vector3(size.x + 0.28f, 0.16f, size.z + 0.28f), 0, null, true);
+            Emit(mb, box.transform, "column", Kit.M(trim));
+        }
+
+        /// Big solid blocks read as architecture: cornice, base, pilasters, optional decorative windows and a roof railing.
+        static void Block(GameObject box, Vector3 size, string mat, bool windows, bool rail)
+        {
+            string trim = Trim(mat);
+            Cap(box, size, trim, 0.16f, 0.08f);
+            var tmb = new MB(); var gmb = new MB(); var rmb = new MB();
+            float y0 = -size.y / 2, y1 = size.y / 2;
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2; float len = alongX ? size.x : size.z; float half = (alongX ? size.z : size.x) / 2f;
+                float sgn = side % 2 == 0 ? 1 : -1;
+                Vector3 P(float u, float y, float off) => alongX ? new Vector3(u, y, sgn * (half + off)) : new Vector3(sgn * (half + off), y, u);
+                Vector3 S(float w, float h, float d) => alongX ? new Vector3(w, h, d) : new Vector3(d, h, w);
+                int pil = Mathf.Max(1, Mathf.RoundToInt(len / 4f));
+                for (int i = 0; i <= pil; i++) tmb.Box(P(-len / 2 + i * len / pil, 0, 0.04f), S(0.32f, size.y, 0.1f));
+                if (windows && size.y >= 3f)
+                    for (int i = 0; i < pil; i++)
+                    {
+                        float u = -len / 2 + (i + 0.5f) * len / pil, wy = y0 + Mathf.Min(1.4f, size.y * 0.35f) + 0.5f;
+                        gmb.Box(P(u, wy, 0.02f), S(1.0f, 1.0f, 0.04f));
+                        tmb.Box(P(u, wy + 0.55f, 0.05f), S(1.16f, 0.08f, 0.08f)); tmb.Box(P(u, wy - 0.55f, 0.06f), S(1.24f, 0.07f, 0.14f));
+                        tmb.Box(P(u - 0.54f, wy, 0.05f), S(0.08f, 1.1f, 0.08f)); tmb.Box(P(u + 0.54f, wy, 0.05f), S(0.08f, 1.1f, 0.08f));
+                    }
+                if (rail)
+                {
+                    int n = Mathf.Max(1, Mathf.RoundToInt(len / 1.5f));
+                    for (int i = 0; i <= n; i++) rmb.Box(P(-len / 2 + i * len / n, y1 + 0.55f, -0.06f), S(0.05f, 1.0f, 0.05f));
+                    rmb.Box(P(0, y1 + 1.03f, -0.06f), S(len, 0.05f, 0.06f)); rmb.Box(P(0, y1 + 0.6f, -0.06f), S(len, 0.04f, 0.04f));
+                }
+            }
+            Emit(tmb, box.transform, "pilasters", Kit.M(trim));
+            Emit(gmb, box.transform, "blindwin", Kit.M("glassfacade"));
+            Emit(rmb, box.transform, "rail", Kit.M("metal_plate"));
+        }
+
+        // ------------------------------------------------------------------ signs
+        static HebText conv;
+        /// Converts Hebrew for a world-space TextMeshPro (same RTL fixes as the UI).
+        public static string Rtl(string s)
+        {
+            if (conv == null)
+            {
+                var go = new GameObject("rtl-conv") { hideFlags = HideFlags.HideAndDontSave };
+                Object.DontDestroyOnLoad(go);
+                conv = go.AddComponent<HebText>(); conv.PreserveNumbers = true; conv.FixTags = true; conv.Farsi = false;
+            }
+            conv.text = s; return conv.text;
+        }
+
+        static readonly Dictionary<Color, Material> boardMats = new Dictionary<Color, Material>();
+        /// A painted shop/door sign on a wall (wall space: z outward).
+        public static void Sign(Transform holder, Vector3 local, float width, string text, System.Random rng)
+        {
+            if (App.Headless || string.IsNullOrEmpty(text)) return;
+            Color[] boards = { new Color(0.16f, 0.32f, 0.5f), new Color(0.55f, 0.12f, 0.08f), new Color(0.12f, 0.34f, 0.18f), new Color(0.85f, 0.75f, 0.45f), new Color(0.15f, 0.15f, 0.15f) };
+            var bc = boards[rng.Next(boards.Length)];
+            if (!boardMats.TryGetValue(bc, out var bm) || bm == null) { bm = new Material(Kit.M("metal_plate")); bm.SetColor("_BaseColor", bc * 1.6f); bm.SetFloat("_Metallic", 0.1f); boardMats[bc] = bm; }
+            var mb = new MB(); mb.Box(local, new Vector3(width, 0.46f, 0.05f));
+            Emit(mb, holder, "sign", bm);
+            var tgo = new GameObject("signtext");
+            tgo.transform.SetParent(holder, false);
+            tgo.transform.localPosition = local + new Vector3(0, 0, 0.03f);
+            tgo.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            var tmp = tgo.AddComponent<TMPro.TextMeshPro>();
+            tmp.font = Ui.Font(true); tmp.isRightToLeftText = true; tmp.alignment = TMPro.TextAlignmentOptions.Center;
+            tmp.enableAutoSizing = true; tmp.fontSizeMin = 0.5f; tmp.fontSizeMax = 3.2f;
+            tmp.rectTransform.sizeDelta = new Vector2(width - 0.14f, 0.38f);
+            tmp.color = bc.grayscale > 0.5f ? new Color(0.12f, 0.1f, 0.08f) : new Color(0.95f, 0.92f, 0.85f);
+            tmp.text = Rtl(text);
         }
 
         public static string Trim(string wall)
@@ -433,7 +517,7 @@ namespace IBOfTwo
             d.drawDistance = 60f; d.startAngleFade = 60f; d.endAngleFade = 80f;
         }
 
-        static readonly string[] groundDecals = { "stain", "stain", "crack", "scorch" };
+        static readonly string[] groundDecals = { "stain", "stain2", "stain3", "stain4", "crack", "crack2", "oil", "dirt", "dirt", "scorch" };
         public static void GroundDecal(Vector3 p, System.Random rng)
         {
             string id = groundDecals[rng.Next(groundDecals.Length)];

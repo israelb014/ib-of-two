@@ -49,8 +49,8 @@ namespace IBOfTwo.EditorTools
             AnyTo(sm, rifle, 0.2f, ("Mode", 0), ("Stance", 0));
             AnyTo(sm, AddTree(ctrl, sm, "Crouch", CrouchTree(ctrl), new Vector3(300, 60)), 0.25f, ("Mode", 0), ("Stance", 1));
             AnyTo(sm, AddTree(ctrl, sm, "Pistol", PistolTree(ctrl), new Vector3(300, 120)), 0.2f, ("Mode", 0), ("Stance", 2));
-            AnyTo(sm, AddTree(ctrl, sm, "CoverStand", Tree1D(ctrl, "CoverX", ("Cover_Stand_Left", -1), ("Cover_Stand_Idle", 0), ("Cover_Stand_Right", 1)), new Vector3(300, 180)), 0.25f, ("Mode", 1));
-            AnyTo(sm, AddTree(ctrl, sm, "CoverCrouch", Tree1D(ctrl, "CoverX", ("Cover_Crouch_Left", -1), ("Cover_Crouch_Idle", 0), ("Cover_Crouch_Right", 1)), new Vector3(300, 240)), 0.25f, ("Mode", 2));
+            AnyTo(sm, AddTree(ctrl, sm, "CoverStand", Tree1D(ctrl, "CoverX", ("Rifle_Walk_Left", -1), ("Rifle_Idle", 0), ("Rifle_Walk_Right", 1)), new Vector3(300, 180)), 0.25f, ("Mode", 1));
+            AnyTo(sm, AddTree(ctrl, sm, "CoverCrouch", Tree1D(ctrl, "CoverX", ("Rifle_Walk_Crouching_Left", -1), ("Rifle_Idle_Crouching", 0), ("Rifle_Walk_Crouching_Right", 1)), new Vector3(300, 240)), 0.25f, ("Mode", 2));
             AnyTo(sm, AddTree(ctrl, sm, "Downed", Tree1D(ctrl, "Speed", ("Wounded_Lying", 0), ("Wounded_Crawl", 1)), new Vector3(300, 300)), 0.3f, ("Mode", 3));
             AnyTo(sm, AddState(sm, "Dragged", "Wounded_Lying", new Vector3(300, 360)), 0.3f, ("Mode", 4));
             AnyTo(sm, AddTree(ctrl, sm, "Dragging", Tree1D(ctrl, "Speed", ("Drag_Start", 0), ("Drag_Dragger", 1)), new Vector3(300, 420)), 0.25f, ("Mode", 5));

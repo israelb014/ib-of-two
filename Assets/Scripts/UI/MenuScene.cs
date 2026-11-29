@@ -25,14 +25,13 @@ namespace IBOfTwo
             Kit.Container(new Vector3(-1.5f, 0, 5.5f), 8, "container_side");
             Kit.Container(new Vector3(5.5f, 0, 4.5f), 70, "green_metal_rust");
             Kit.Container(new Vector3(-1.5f, 2.6f, 5.6f), 3, "corrugated_iron_02");
-            Kit.Crate(new Vector3(0.9f, 0, 0.6f), 20, 0.9f);
             Kit.CrateStack(new Vector3(-2.8f, 0, 2.2f), -10);
             Kit.Prop("wooden_military_crate", new Vector3(1.9f, 0, 1.6f), 40);
             Kit.Prop("Barrel_02", new Vector3(-0.7f, 0, 2.6f), 0);
             Kit.Prop("old_tyre", new Vector3(3f, 0, 2.7f), 30);
             Kit.Prop("flood_lights", new Vector3(4.5f, 0, 0.5f), -130);
             Kit.Sandbags(new Vector3(-4f, 0, 0.5f), 70, 3f);
-            Kit.Sky("kloppenheim_02_puresky", 0.35f, 40, new Color(0.05f, 0.06f, 0.08f), 0.012f, 0.6f);
+            Kit.Sky("kloppenheim_02", 0.35f, 40, new Color(0.05f, 0.06f, 0.08f), 0.012f, 0.6f);
             var sun = Kit.Sun(new Vector3(35, 210, 0), new Color(0.55f, 0.65f, 0.9f), 0.35f);
             var fire = Kit.Lamp(new Vector3(-0.6f, 1.4f, 2.6f), new Color(1f, 0.55f, 0.2f), 9f, 3.5f, false, true, false);
             var key = Kit.Lamp(new Vector3(-1.8f, 3.2f, -2.4f), new Color(1f, 0.9f, 0.8f), 12f, 3.0f, true, true, false);
@@ -41,21 +40,51 @@ namespace IBOfTwo
             fire.gameObject.AddComponent<Flicker>();
             Kit.Lamp(new Vector3(4.3f, 3.2f, 0.8f), new Color(0.9f, 0.95f, 1f), 14f, 2.2f, true, false, false).transform.rotation = Quaternion.Euler(50, -110, 0);
             Kit.Finish();
-            // Characters (no brains): IB sits on a crate, צל stands guard with his rifle.
-            ib = Soldier.Spawn(Profile.IB, Team.Players, new Vector3(0.9f, 0.9f, 0.6f), Quaternion.Euler(0, 200, 0));
+            // Characters (no brains): IB sits on a crate fitted to his sitting pose, צל stands ready with a pistol.
+            ib = Soldier.Spawn(Profile.IB, Team.Players, new Vector3(0.9f, 0f, 0.6f), Quaternion.Euler(0, 200, 0));
             ib.transform.SetParent(transform, true);
             ib.SetScripted(true, 8); ib.scriptedNoGravity = true;
             foreach (var w in ib.weapons) if (w?.model) w.model.gameObject.SetActive(false);
-            var lean = Instantiate(ib.weapons[0].model.gameObject, transform);
-            lean.SetActive(true); lean.transform.position = new Vector3(1.5f, 0.5f, 0.9f); lean.transform.rotation = Quaternion.Euler(-70, 160, 0);
+            StartCoroutine(FitSeat());
             tsel = Soldier.Spawn(Profile.Tsel, Team.Players, new Vector3(-0.8f, 0, 0.2f), Quaternion.Euler(0, 160, 0));
             tsel.transform.SetParent(transform, true);
+            tsel.SetSlot(1);
+            tsel.SetScripted(true, 13);
             tsel.input.aimPoint = tsel.transform.position + new Vector3(0.6f, 0.4f, -10f);
             tsel.aimPoint = tsel.input.aimPoint;
             ApplyMasks();
             Focus(0);
             if (App.Cam != null) { App.Cam.cinematic = true; App.Cam.target = null; App.Cam.cam.fieldOfView = 40f; }
             PostFx.I?.Grade(-15, 22, -15, 0.2f, 0.35f, new Color(0.95f, 0.95f, 1f));
+        }
+
+        /// Waits for the sitting pose to settle, then builds the crate exactly under the pelvis (feet on the floor,
+        /// thighs on the lid) and leans the rifle against its side.
+        System.Collections.IEnumerator FitSeat()
+        {
+            for (int i = 0; i < 12; i++) yield return null;
+            var hips = ib.rig != null ? ib.rig.hips : null;
+            if (hips == null) yield break;
+            Vector3 hp = hips.position;
+            float seat = Mathf.Max(0.3f, hp.y - 0.11f);
+            Vector3 back = -Vector3.ProjectOnPlane(ib.transform.forward, Vector3.up).normalized;
+            Vector3 c = new Vector3(hp.x, 0, hp.z) + back * 0.08f;
+            float yaw = ib.transform.eulerAngles.y;
+            var crate = Kit.Box(c, new Vector3(0.62f, seat, 0.56f), "brown_planks_05", yaw, CoverKind.None, 1f, transform, "crate");
+            crate.isStatic = false;
+            // Rifle stands on its butt beside the crate, leaning on it, muzzle up.
+            var src = ib.weapons[0] != null ? ib.weapons[0].model : null;
+            if (src != null)
+            {
+                var rifle = Instantiate(src.gameObject, transform); rifle.SetActive(true);
+                Vector3 side = Vector3.Cross(Vector3.up, back).normalized;
+                Vector3 lean = (Vector3.up * 0.93f - side * 0.36f).normalized;
+                rifle.transform.rotation = Quaternion.LookRotation(lean, back);
+                rifle.transform.position = c + side * 0.48f;
+                var rs = rifle.GetComponentsInChildren<Renderer>();
+                var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                rifle.transform.position += Vector3.up * (0.005f - b.min.y);
+            }
         }
 
         public void ApplyMasks()

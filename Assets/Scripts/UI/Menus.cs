@@ -122,8 +122,8 @@ namespace IBOfTwo
             Sfx.Music("menu"); Sfx.Ambient("wind_2");
             var s = I.NewScreen(null);
             // Gradient on the right for readability.
-            var grad = Ui.Rect(s, "grad", new Vector2(0.55f, 0), Vector2.one, Vector2.zero, Vector2.zero);
-            var gi = grad.gameObject.AddComponent<Image>(); gi.color = new Color(0, 0, 0, 0.55f); gi.raycastTarget = false;
+            var grad = Ui.Rect(s, "grad", new Vector2(0.3f, 0), Vector2.one, Vector2.zero, Vector2.zero);
+            var gi = grad.gameObject.AddComponent<Image>(); gi.sprite = Ui.FadeLeft; gi.color = new Color(0, 0, 0, 0.62f); gi.raycastTarget = false;
             var logo = Ui.Rect(s, "logo", new Vector2(0.56f, 0.72f), new Vector2(0.98f, 0.95f), Vector2.zero, Vector2.zero);
             var lt = Ui.Latin(logo, "IB of Two", 120, Ui.Accent, TextAlignmentOptions.Right);
             lt.outlineWidth = 0.15f; lt.outlineColor = new Color32(0, 0, 0, 255);
@@ -313,8 +313,8 @@ namespace IBOfTwo
             if (I.scene == null) I.scene = MenuScene.Build();
             I.scene.Focus(maskChar == 0 ? 1 : 2);
             var s = I.NewScreen(() => { I.scene?.Focus(0); onBack(); });
-            var grad = Ui.Rect(s, "grad", new Vector2(0.5f, 0), Vector2.one, Vector2.zero, Vector2.zero);
-            grad.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.6f);
+            var grad = Ui.Rect(s, "grad", new Vector2(0.28f, 0), Vector2.one, Vector2.zero, Vector2.zero);
+            var gim = grad.gameObject.AddComponent<Image>(); gim.sprite = Ui.FadeLeft; gim.color = new Color(0, 0, 0, 0.66f); gim.raycastTarget = false;
             Header(s, "עורך מסכות");
             var save = SaveData.Current;
             var st = maskChar == 0 ? save.maskIB : save.maskTsel;
@@ -472,30 +472,36 @@ namespace IBOfTwo
         }
 
         // ------------------------------------------------------------------ update dialog
-        public static void ShowUpdate(string version, string notes, Action update)
+        public static void ShowUpdate(string version, string[] notes, Action update)
         {
             Ensure();
-            var prev = I.back;
-            var panel = Ui.Rect(I.canvas.transform, "update", new Vector2(0.25f, 0.25f), new Vector2(0.75f, 0.75f), Vector2.zero, Vector2.zero);
+            var panel = Ui.Rect(I.canvas.transform, "update", new Vector2(0.22f, 0.18f), new Vector2(0.78f, 0.82f), Vector2.zero, Vector2.zero);
             Ui.Image(panel, new Color(0.06f, 0.07f, 0.05f, 0.98f));
-            var col = ColumnArea(panel, new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f));
-            AddLabel(col, $"גרסה חדשה זמינה: {version}", 44, Ui.Accent, 70);
-            AddLabel(col, string.IsNullOrEmpty(notes) ? "יש עדכון למשחק." : notes, 28, Ui.Sand, 160);
-            var b = AddButton(col, "עדכן", () => { Destroy(panel.gameObject); update(); }, 70);
-            AddButton(col, "לא עכשיו", () => Destroy(panel.gameObject), 70);
+            var col = ColumnArea(panel, new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f));
+            AddLabel(col, $"גרסה חדשה זמינה: {version}", 44, Ui.Accent, 66);
+            if (notes == null || notes.Length == 0) AddLabel(col, "יש עדכון למשחק.", 28, Ui.Sand, 44);
+            else foreach (var line in notes)
+                {
+                    var t = AddLabel(col, line, 26, Ui.Sand, 40);
+                    t.textWrappingMode = TMPro.TextWrappingModes.NoWrap; t.enableAutoSizing = true; t.fontSizeMin = 16; t.fontSizeMax = 26;
+                }
+            var b = AddButton(col, "עדכן", () => { Destroy(panel.gameObject); update(); }, 68);
+            AddButton(col, "לא עכשיו", () => Destroy(panel.gameObject), 68);
             Ui.Select(b.gameObject);
         }
 
-        public static void ShowMessage(string title, string body)
+        public static void ShowMessage(string title, string body, string linkLabel = null, Action link = null)
         {
             Ensure();
-            var panel = Ui.Rect(I.canvas.transform, "msg", new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.7f), Vector2.zero, Vector2.zero);
+            var panel = Ui.Rect(I.canvas.transform, "msg", new Vector2(0.22f, 0.26f), new Vector2(0.78f, 0.74f), Vector2.zero, Vector2.zero);
             Ui.Image(panel, new Color(0.06f, 0.07f, 0.05f, 0.98f));
             var col = ColumnArea(panel, new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f));
             AddLabel(col, title, 40, Ui.Accent, 60);
-            AddLabel(col, body, 28, Ui.Sand, 120);
-            var b = AddButton(col, "אישור", () => Destroy(panel.gameObject), 66);
-            Ui.Select(b.gameObject);
+            foreach (var line in (body ?? "").Split('\n')) AddLabel(col, line, 27, Ui.Sand, 40).enableAutoSizing = true;
+            Button first = null;
+            if (link != null) first = AddButton(col, linkLabel ?? "פתח", () => link(), 64);
+            var ok = AddButton(col, "אישור", () => Destroy(panel.gameObject), 64);
+            Ui.Select((first ?? ok).gameObject);
         }
     }
 

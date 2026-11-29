@@ -16,8 +16,8 @@ namespace IBOfTwo
             grunts = new[] { "Enemy_GasMask", "Enemy_Thug" };
             startPos = V(0, -8); startPos2 = V(2, -10); startYaw = 0;
             briefCamPos = V(26, 150, 10); briefCamLook = V(0, 200, 0);
-            Seed(33);
-            Kit.Sky("kloppenheim_02_puresky", 0.45f, 200, new Color(0.06f, 0.08f, 0.12f), 0.008f, 1.1f);
+            Seed(33); Kit.Signs = new[] { "מחסן 3", "מכס", "משרד הנמל", "מזח 7" };
+            Kit.Sky("kloppenheim_02", 0.45f, 200, new Color(0.06f, 0.08f, 0.12f), 0.008f, 1.1f);
             Kit.Sun(new Vector3(32, 250, 0), new Color(0.6f, 0.7f, 1f), 0.6f);
             Kit.Ground(V(0, 80), new Vector2(80, 210), "concrete_floor_02", 0.2f);
             Kit.Ground(V(0, 285), new Vector2(80, 70), "concrete_floor_02", 0.2f);

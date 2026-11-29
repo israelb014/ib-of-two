@@ -16,10 +16,10 @@ namespace IBOfTwo
             grunts = new[] { "Enemy_Security" };
             startPos = V(0, 2); startPos2 = V(2, 0); startYaw = 0;
             briefCamPos = V(18, 60, 8); briefCamLook = V(0, 120, 0);
-            Seed(11);
+            Seed(11); Kit.Signs = new[] { "מפקדה", "שק\"ם", "נשקייה", "חדר אוכל", "מרפאה" };
             Kit.Ground(V(0, 230), new Vector2(110, 520), "dry_ground_01", 0.18f);
             Bounds(V(-45, -20), V(45, 480), 4f, "concrete_block_wall");
-            Kit.Sky("kloofendal_48d_partly_cloudy_puresky", 1.0f, 80, new Color(0.75f, 0.72f, 0.65f), 0.0025f, 1.1f);
+            Kit.Sky("kloofendal_38d_partly_cloudy", 0.8f, 80, new Color(0.75f, 0.72f, 0.65f), 0.0025f, 1.1f);
             Kit.Sun(new Vector3(48, 130, 0), new Color(1f, 0.95f, 0.85f), 1.35f);
             Outskirts(0, 470, 33, 43, "military");
             Outskirts(10, 125, 16, 26, "military");

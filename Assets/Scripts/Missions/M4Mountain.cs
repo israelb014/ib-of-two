@@ -16,8 +16,8 @@ namespace IBOfTwo
             grunts = new[] { "Enemy_Militia", "Enemy_GasMask" };
             startPos = V(0, -10); startPos2 = V(2, -12); startYaw = 0;
             briefCamPos = V(30, 120, 22); briefCamLook = V(0, 180, 4);
-            Seed(44);
-            Kit.Sky("kloofendal_overcast_puresky", 0.55f, 30, new Color(0.62f, 0.66f, 0.7f), 0.006f, 1.0f);
+            Seed(44); Kit.Signs = new[] { "מפקדה", "קשר", "מחסן", "אזור צבאי" };
+            Kit.Sky("table_mountain_2", 0.95f, 30, new Color(0.62f, 0.66f, 0.7f), 0.006f, 1.0f);
             Kit.Sun(new Vector3(38, 200, 0), new Color(0.9f, 0.92f, 1f), 1.0f);
             // Mountains around the valley.
             Kit.Heightfield(V(0, 170), 460, 150, (x, z) =>

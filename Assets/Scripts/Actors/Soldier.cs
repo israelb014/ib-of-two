@@ -153,6 +153,12 @@ namespace IBOfTwo
         {
             for (int i = 0; i < 3; i++) if (weapons[i] != null && weapons[i].model) weapons[i].model.gameObject.SetActive(i == slot && !IsDead);
             rig?.SetWeapon(Current);
+            var back = weapons[0];
+            if (back != null && back != Current && back.model && back.data.TwoHanded && !IsDead && rig != null)
+            {
+                back.model.gameObject.SetActive(true);
+                rig.SetBack(back);
+            }
         }
 
         // ------------------------------------------------------------------ update

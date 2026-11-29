@@ -36,7 +36,7 @@ namespace IBOfTwo
         struct Finger { public Transform t; public Quaternion bind; public Vector3 axis; public float curl; }
         Finger[] rFingers = new Finger[0], lFingers = new Finger[0];
         Quaternion rHandBind = Quaternion.identity, lHandBind = Quaternion.identity;
-        float gripW;
+        float gripW; int curMode;
 
         public void Setup(Soldier soldier)
         {
@@ -253,11 +253,14 @@ namespace IBOfTwo
             if (Vector3.Dot(flat, transform.forward) < 0.3f) aimDir = Vector3.Slerp(transform.forward, aimDir, 0.3f).normalized;
             aimTarget.position = aimFrom + aimDir * 12f;
 
-            bool armsOn = mode == 0 || mode == 3 || mode == 4 || mode == 5 || (mode == 1 || mode == 2) && false;
-            bool aimOn = (mode == 0 && (so.aiming || Time.time - so.LastShotTime < 1f || so.input.faceAim)) || mode == 3 || mode == 4;
+            bool pistolPose = mode == 9 && poseOverride == 13;
+            bool armsOn = mode == 0 || mode == 1 || mode == 2 || mode == 3 || mode == 4 || mode == 5 || pistolPose;
+            bool aimOn = (mode == 0 && (so.aiming || Time.time - so.LastShotTime < 1f || so.input.faceAim)) || mode == 3 || mode == 4
+                || (mode == 1 || mode == 2) && false;
             if (actionActive && actionPlaying != 5) { armsOn = false; aimOn = false; }
             float targetArm = armsOn ? 1f : 0f;
-            float targetL = armsOn && (twoHanded || so.aiming && mode == 0) && mode != 3 && mode != 4 && mode != 5 && so.shield == null ? 1f : 0f;
+            // Support hand: always on the handguard of a long gun; on a pistol it joins the grip except when crawling/dragging.
+            float targetL = armsOn && so.shield == null && mode != 3 && mode != 4 && mode != 5 && !(so.sprinting && !twoHanded) ? 1f : 0f;
             armW = Mathf.MoveTowards(armW, targetArm, dt * 6f);
             lArmW = Mathf.MoveTowards(lArmW, targetL, dt * 6f);
             aimW = Mathf.MoveTowards(aimW, aimOn ? 1f : 0f, dt * 5f);
@@ -265,6 +268,7 @@ namespace IBOfTwo
             if (rArm != null) rArm.weight = armW;
             if (lArm != null) lArm.weight = lArmW;
             if (aimRig != null) aimRig.weight = aimW;
+            curMode = mode;
 
             PlaceWeapon(so, aimDir, armsOn && !actionActive, dt);
             UpdateGlow(so, dt);
@@ -276,42 +280,59 @@ namespace IBOfTwo
             if (rTarget == null) { holder.SetPositionAndRotation(transform.position + Vector3.up * shoulderH + aimDir * 0.4f, Quaternion.LookRotation(aimDir)); return; }
             if (!floating && rHand != null)
             {
-                // Follow the animated right hand with the offset captured when the floating pose ended.
-                if (!attachToHand)
-                {
-                    attachToHand = true;
-                    handRotOff = Quaternion.Inverse(rHand.rotation) * holder.rotation;
-                    handPosOff = rHand.InverseTransformPoint(holder.position);
-                }
+                // Animated actions (reload, throw, poses): the weapon stays in the right hand with the grip offset
+                // that the IK targets define, so it never drifts to the head or shoulder.
                 holder.SetPositionAndRotation(rHand.TransformPoint(handPosOff), rHand.rotation * handRotOff);
                 return;
             }
-            attachToHand = false;
             float sc = transform.lossyScale.y;
-            Vector3 up = Vector3.up, right = Vector3.Cross(up, Vector3.ProjectOnPlane(aimDir, up).normalized);
+            Vector3 up = Vector3.up, fwd = Vector3.ProjectOnPlane(transform.forward, up).normalized;
+            Vector3 right = Vector3.Cross(up, Vector3.ProjectOnPlane(aimDir, up).normalized);
+            Vector3 bodyRight = Vector3.Cross(up, fwd);
             bool two = weapon.data.TwoHanded;
-            Vector3 dir = aimDir;
-            if (so.sprinting && !so.aiming) dir = (Quaternion.AngleAxis(-28f, up) * Quaternion.AngleAxis(32f, right) * Vector3.ProjectOnPlane(aimDir, up)).normalized;
+            bool aimingPose = so.aiming || Time.time - so.LastShotTime < 0.6f || so.input.faceAim && so.team == Team.Enemies;
+            int mode = curMode;
+            Vector3 dir = aimDir, pos;
             float h = shoulderH;
+            bool crouchPose = so.crouched || mode == 2 && !so.aiming;
             if (so.state == SoldierState.Downed || so.state == SoldierState.Dragged) h = 0.5f;
-            else if (so.crouched || so.state == SoldierState.Cover && so.coverLow && !so.aiming && so.coverLean == 0) h = shoulderH * 0.66f;
-            Vector3 pivot = transform.position + up * h * sc + right * (two ? 0.17f : 0.04f) * sc;
-            Vector3 pos = two ? pivot + dir * 0.26f * sc - up * 0.07f * sc : pivot + dir * 0.46f * sc - up * 0.06f * sc;
-            if (so.state == SoldierState.Dragging) pos = pivot - right * 0.1f + dir * 0.4f;
-            pos -= dir * weapon.kick * (two ? 0.06f : 0.04f);
-            var rot = Quaternion.LookRotation(dir, up) * Quaternion.Euler(-weapon.kick * (two ? 4f : 9f), 0, 0);
+            else if (crouchPose) h = shoulderH * 0.66f;
+            if (mode == 1 && !aimingPose)
+            {
+                // High cover: weapon held diagonally across the chest, muzzle up.
+                dir = (up * 0.78f + fwd * 0.42f - bodyRight * 0.3f).normalized;
+                pos = transform.position + up * (shoulderH - (two ? 0.3f : 0.36f)) * sc + bodyRight * 0.07f * sc + fwd * 0.2f * sc;
+                right = bodyRight;
+            }
+            else if (!aimingPose && mode != 3 && mode != 4 && mode != 5)
+            {
+                // Low ready: muzzle forward and down, weapon tucked in front of the body.
+                if (so.sprinting && two) dir = (Quaternion.AngleAxis(-28f, up) * Quaternion.AngleAxis(32f, bodyRight) * fwd).normalized;
+                else dir = (Quaternion.AngleAxis(two ? -12f : -4f, up) * Quaternion.AngleAxis(two ? 32f : 48f, bodyRight) * fwd).normalized;
+                right = bodyRight;
+                Vector3 piv = transform.position + up * (h - (two ? 0.16f : 0.3f)) * sc + bodyRight * (two ? 0.13f : 0.05f) * sc;
+                pos = piv + dir * (two ? 0.18f : 0.28f) * sc + fwd * (two ? 0.06f : 0.12f) * sc;
+            }
+            else
+            {
+                Vector3 pivot = transform.position + up * h * sc + right * (two ? 0.17f : 0.04f) * sc;
+                pos = two ? pivot + dir * 0.26f * sc - up * 0.07f * sc : pivot + dir * 0.46f * sc - up * 0.06f * sc;
+                if (so.state == SoldierState.Dragging) pos = pivot - right * 0.1f + dir * 0.4f;
+                pos -= dir * weapon.kick * (two ? 0.06f : 0.04f);
+            }
+            var rot = Quaternion.LookRotation(dir, up) * Quaternion.Euler(-weapon.kick * (two ? 4f : 9f) * (aimingPose ? 1f : 0.3f), 0, 0);
             holder.SetPositionAndRotation(pos, rot);
             Vector3 gf = holder.forward, gu = holder.up, gr = holder.right;
             // Right hand wraps the pistol grip from the right side; left hand cups the handguard from below.
             Vector3 rf = (gf * 0.55f - gu * 0.8f - gr * 0.15f).normalized;
             rTarget.rotation = HandRot(true, rf, -gr);
             rTarget.position = holder.position - rf * 0.075f * sc + gr * 0.028f * sc + gu * 0.01f * sc;
-            Vector3 gp = weapon.grip != null ? weapon.grip.position : holder.position + dir * 0.3f;
+            Vector3 gp = weapon.grip != null ? weapon.grip.position : holder.position + gf * 0.3f;
             if (two)
             {
                 Vector3 lf = (gr * 0.75f + gf * 0.35f + gu * 0.25f).normalized;
                 lTarget.rotation = HandRot(false, lf, (gu * 0.7f + gr * 0.3f).normalized);
-                lTarget.position = gp - lf * 0.06f * sc - gu * 0.035f * sc - gr * 0.03f * sc;
+                lTarget.position = gp - lf * 0.06f * sc - gu * 0.022f * sc - gr * 0.03f * sc;
             }
             else
             {
@@ -320,12 +341,27 @@ namespace IBOfTwo
                 lTarget.rotation = HandRot(false, lf, gr);
                 lTarget.position = holder.position - gr * 0.05f * sc - gu * 0.02f * sc - lf * 0.05f * sc;
             }
+            // Offsets used while an animation drives the hand (consistent with the IK targets above).
+            handRotOff = Quaternion.Inverse(rTarget.rotation) * holder.rotation;
+            handPosOff = Quaternion.Inverse(rTarget.rotation) * (holder.position - rTarget.position) / Mathf.Max(0.01f, rHand != null ? rHand.lossyScale.y : 1f);
             if (shield != null && lHand != null)
             {
-                shield.transform.position = transform.position + up * (h - 0.35f) * sc + Vector3.ProjectOnPlane(transform.forward, up) * 0.55f - right * 0.08f;
-                shield.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, up), up);
+                shield.transform.position = transform.position + up * (h - 0.35f) * sc + fwd * 0.55f - right * 0.08f;
+                shield.transform.rotation = Quaternion.LookRotation(fwd, up);
                 lTarget.position = shield.transform.position - transform.forward * 0.12f + up * 0.1f;
             }
+        }
+
+        /// The primary weapon rides diagonally across the back while another weapon is in the hands.
+        public void SetBack(Weapon w)
+        {
+            if (w == null || w.model == null || chest == null) return;
+            var bone = upperChest != null ? upperChest : chest;
+            w.model.SetParent(bone, false);
+            // Bind pose is a T-pose facing +Z, so these are offsets in the character's frame.
+            Vector3 d = new Vector3(-0.68f, 0.73f, 0f).normalized;
+            w.model.localRotation = Quaternion.Inverse(bone.rotation) * transform.rotation * Quaternion.LookRotation(d, Vector3.back);
+            w.model.localPosition = bone.InverseTransformPoint(bone.position + transform.rotation * new Vector3(0.1f, -0.22f, -0.17f) * transform.lossyScale.y);
         }
 
         void UpdateGlow(Soldier so, float dt)

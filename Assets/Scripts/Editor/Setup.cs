@@ -77,6 +77,7 @@ namespace IBOfTwo.EditorTools
             }
             Grime();
             Decals();
+            AcousticCeiling();
             // Gun metals and helpers.
             Solid("gunmetal", new Color(0.2f, 0.2f, 0.21f), 0.6f, 0.85f);
             Solid("gunblack", new Color(0.09f, 0.09f, 0.095f), 0.4f, 0.4f);
@@ -105,10 +106,24 @@ namespace IBOfTwo.EditorTools
             FxMat("fx_alpha", "Universal Render Pipeline/Particles/Unlit", false);
             var ul = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/unlit.mat");
             if (ul == null) { ul = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(ul, Gen + "/Mat/unlit.mat"); }
-            // Skyboxes from Poly Haven HDRIs.
+            // Skyboxes from Poly Haven HDRIs (rebuilt each run so retired skies don't ship).
+            AssetDatabase.DeleteAsset(Gen + "/Sky");
             if (!AssetDatabase.IsValidFolder(Gen + "/Sky")) Directory.CreateDirectory(Gen + "/Sky");
             AssetDatabase.Refresh();
-            foreach (var f in Directory.GetFiles("Assets/ThirdParty/PolyHaven/HDRI", "*.hdr"))
+            foreach (var f in Directory.GetFiles("Assets/ThirdParty/PolyHaven/HDRI", "*_4k.hdr"))
+            {
+                var pano = AssetDatabase.LoadAssetAtPath<Texture2D>(f);
+                if (pano == null) continue;
+                string pid = Path.GetFileNameWithoutExtension(f).Replace("_4k", "");
+                string ppath = Gen + "/Sky/" + pid + ".mat";
+                var pm = AssetDatabase.LoadAssetAtPath<Material>(ppath);
+                var psh = Shader.Find("Skybox/Panoramic");
+                if (pm == null) { pm = new Material(psh); AssetDatabase.CreateAsset(pm, ppath); }
+                pm.shader = psh;
+                pm.SetTexture("_MainTex", pano); pm.SetFloat("_Mapping", 1); pm.SetFloat("_ImageType", 0); pm.SetFloat("_Exposure", 1f);
+                EditorUtility.SetDirty(pm);
+            }
+            foreach (var f in Directory.GetFiles("Assets/ThirdParty/PolyHaven/HDRI", "*_2k.hdr"))
             {
                 var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(f);
                 if (cube == null) continue;
@@ -177,6 +192,42 @@ namespace IBOfTwo.EditorTools
             }
         }
 
+        /// Suspended acoustic ceiling: 60 cm mineral tiles (fine fissured texture) in a dark T-bar grid; the texture spans 2x2 tiles.
+        static void AcousticCeiling()
+        {
+            int n = 512; var c = new Texture2D(n, n, TextureFormat.RGBA32, true); var nm = new Texture2D(n, n, TextureFormat.RGBA32, true);
+            var px = new Color[n * n]; var h = new float[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)n, v = y / (float)n;
+                float tu = Mathf.Repeat(u * 2f, 1f), tv = Mathf.Repeat(v * 2f, 1f);
+                float edge = Mathf.Min(Mathf.Min(tu, 1 - tu), Mathf.Min(tv, 1 - tv));
+                bool bar = edge < 0.018f;
+                float fis = Fbm(u * 2f, v * 2f, 32, 3, 77), pin = Mathf.Repeat(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5f, 1f);
+                float g = 0.86f + (fis - 0.5f) * 0.12f - (pin > 0.93f ? 0.12f : 0f);
+                float stain = Fbm(u, v, 3, 3, 12); if (stain > 0.66f) g -= (stain - 0.66f) * 0.5f;
+                Color col = bar ? new Color(0.78f, 0.78f, 0.76f) : new Color(g, g * 0.99f, g * 0.96f);
+                px[y * n + x] = col; h[y * n + x] = bar ? 0f : (edge < 0.04f ? Mathf.InverseLerp(0.018f, 0.04f, edge) : 1f) - (pin > 0.93f ? 0.25f : 0f);
+            }
+            c.SetPixels(px); c.Apply();
+            var np = new Color[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float l = h[y * n + (x + n - 1) % n], r = h[y * n + (x + 1) % n], d = h[((y + n - 1) % n) * n + x], uu = h[((y + 1) % n) * n + x];
+                var v3 = new Vector3((l - r) * 3f, (d - uu) * 3f, 1f).normalized;
+                np[y * n + x] = new Color(v3.x * 0.5f + 0.5f, v3.y * 0.5f + 0.5f, v3.z * 0.5f + 0.5f, 1);
+            }
+            nm.SetPixels(np); nm.Apply();
+            var diff = SaveTex("acoustic_diff", c, false);
+            var nor = SaveTex("acoustic_nor", nm, false, true);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(nor)); ti.textureType = TextureImporterType.NormalMap; ti.SaveAndReimport();
+            var m = MakeMat(Gen + "/Mat/acoustic_ceiling.mat");
+            m.SetTexture("_BaseMap", diff); m.mainTexture = diff; m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GetAssetPath(nor))); m.EnableKeyword("_NORMALMAP");
+            m.SetFloat("_Smoothness", 0.12f); m.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(m);
+        }
+
         static void Decals()
         {
             var shader = Shader.Find("Shader Graphs/Decal");
@@ -202,6 +253,29 @@ namespace IBOfTwo.EditorTools
             Make("leak", (u, v) => { float col = Fbm(u, 0.3f, 10, 3, 5); float streak = Mathf.Clamp01((col - 0.45f) * 4f); float a = streak * v * v * Mathf.SmoothStep(0, 1, Mathf.Min(u, 1 - u) * 5f); return new Color(0.12f, 0.1f, 0.08f, a * 0.8f); });
             Make("stain", (u, v) => { float dx = u - 0.5f, dy = v - 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f + (Fbm(u, v, 5, 4, 33) - 0.5f) * 0.7f; float a = Mathf.Clamp01((1f - r) * 2.2f) * 0.8f; return new Color(0.08f, 0.07f, 0.06f, a); });
             Make("scorch", (u, v) => { float dx = u - 0.5f, dy = v - 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f + (Fbm(u, v, 6, 4, 44) - 0.5f) * 0.5f; float a = Mathf.Clamp01((1f - r) * 1.6f); return new Color(0.03f, 0.03f, 0.03f, a * 0.92f); });
+            for (int k = 2; k <= 4; k++)
+            {
+                int sd = k * 17;
+                float sx = 0.7f + k * 0.12f;
+                Make("stain" + k, (u, v) => { float dx = (u - 0.5f) * sx, dy = (v - 0.5f) / sx; float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f + (Fbm(u, v, 4 + k, 4, 33 + sd) - 0.5f) * (0.6f + k * 0.12f); float a = Mathf.Clamp01((1f - r) * 2.4f) * (0.55f + 0.1f * k) * (0.7f + 0.3f * Fbm(u, v, 12, 2, sd)); return new Color(0.07f + 0.02f * k, 0.06f + 0.012f * k, 0.05f, a); });
+            }
+            Make("oil", (u, v) => { float dx = u - 0.5f, dy = v - 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) * 2.2f + (Fbm(u, v, 3, 4, 91) - 0.5f) * 0.9f; float a = Mathf.Clamp01((1f - r) * 3f) * 0.85f; return new Color(0.02f, 0.02f, 0.025f, a); });
+            Make("rust", (u, v) => { float col = Fbm(u, 0.2f, 14, 3, 66); float streak = Mathf.Clamp01((col - 0.5f) * 5f); float a = streak * Mathf.Pow(v, 1.5f) * Mathf.SmoothStep(0, 1, Mathf.Min(u, 1 - u) * 5f) * 0.75f; return new Color(0.42f, 0.2f, 0.08f, a); });
+            Make("dirt", (u, v) => { float f = Fbm(u, v, 6, 5, 120); float dx = u - 0.5f, dy = v - 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f; float a = Mathf.Clamp01((f - 0.45f) * 3f) * Mathf.Clamp01((1f - r) * 2f) * 0.7f; return new Color(0.3f, 0.24f, 0.16f, a); });
+            Make("crack2", (u, v) =>
+            {
+                float best = 1f;
+                for (int k = 0; k < 9; k++)
+                {
+                    float ang = k * 0.7f + 1.1f;
+                    Vector2 d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)), p = new Vector2(u - 0.5f, v - 0.5f) + new Vector2(Mathf.Sin(k * 3.1f), Mathf.Cos(k * 2.3f)) * 0.08f;
+                    float along = Vector2.Dot(p, d); if (along < 0) continue;
+                    float wob = (Fbm(along * 3f, k * 0.21f, 8, 3, 70 + k) - 0.5f) * 0.1f;
+                    float dist = Mathf.Abs(p.x * d.y - p.y * d.x + wob), w = 0.008f * (1f - along * 1.9f);
+                    if (w > 0) best = Mathf.Min(best, dist / w);
+                }
+                return new Color(0.04f, 0.04f, 0.035f, Mathf.Clamp01(1f - best) * 0.9f);
+            });
             Make("crack", (u, v) =>
             {
                 float best = 1f;
@@ -491,7 +565,7 @@ namespace IBOfTwo.EditorTools
                 rb.center -= handle;
                 AddPoint(root, "Handle", Vector3.zero);
                 AddPoint(root, "Muzzle", new Vector3(0, rb.max.y - rb.size.y * (s.twoHanded ? 0.3f : 0.2f), rb.max.z));
-                AddPoint(root, "Grip", s.twoHanded ? new Vector3(0, -0.02f, rb.min.z + L * 0.66f) : new Vector3(-0.03f, -0.03f, 0.02f));
+                AddPoint(root, "Grip", s.twoHanded ? GripPoint(inst, s.model, rb) : new Vector3(-0.03f, -0.03f, 0.02f));
                 if (silencer && !s.model.StartsWith("Shotgun"))
                 {
                     var sil = Object.Instantiate(silencer); sil.name = "Silencer"; ReMaterial(sil);
@@ -525,6 +599,32 @@ namespace IBOfTwo.EditorTools
                 Object.DestroyImmediate(root);
             }
             Debug.Log("SETUP weapons " + specs.Count);
+        }
+
+        /// Support-hand point per model: on the underside of the handguard / pump / foregrip at a model-specific length.
+        static readonly Dictionary<string, float> GripFrac = new Dictionary<string, float>
+        {
+            { "AssaultRifle2_1", 0.63f }, { "AssaultRifle_2", 0.6f }, { "SubmachineGun_5", 0.63f }, { "SubmachineGun_3", 0.66f }, { "Bullpup_1", 0.8f },
+            { "Shotgun_2", 0.62f }, { "Shotgun_1", 0.63f }, { "AssaultRifle2_4", 0.62f }, { "SniperRifle_1", 0.56f }, { "SniperRifle_4", 0.58f },
+        };
+
+        static Vector3 GripPoint(GameObject inst, string model, Bounds rb)
+        {
+            float f = GripFrac.TryGetValue(model, out var v) ? v : 0.64f;
+            float z = rb.min.z + rb.size.z * f;
+            float minY = float.MaxValue, maxY = float.MinValue;
+            var root = inst.transform.parent;
+            foreach (var mf in inst.GetComponentsInChildren<MeshFilter>())
+                foreach (var vert in mf.sharedMesh.vertices)
+                {
+                    var p = root.InverseTransformPoint(mf.transform.TransformPoint(vert));
+                    if (Mathf.Abs(p.z - z) > 0.03f) continue;
+                    minY = Mathf.Min(minY, p.y); maxY = Mathf.Max(maxY, p.y);
+                }
+            if (minY == float.MaxValue) return new Vector3(0, -0.02f, z);
+            // Don't grab the bottom of a long magazine or vertical grip: stay within 7 cm under the top of the slice.
+            float y = Mathf.Max(minY, maxY - 0.075f);
+            return new Vector3(0, y, z);
         }
 
         static GameObject Part(Transform parent, string n, Vector3 pos, Vector3 size, Material m)
