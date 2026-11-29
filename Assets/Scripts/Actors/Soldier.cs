@@ -149,7 +149,7 @@ namespace IBOfTwo
             Sfx.At("switch", transform.position, 0.5f);
         }
 
-        void ShowWeapon()
+        public void ShowWeapon()
         {
             for (int i = 0; i < 3; i++) if (weapons[i] != null && weapons[i].model) weapons[i].model.gameObject.SetActive(i == slot && !IsDead);
             rig?.SetWeapon(Current);

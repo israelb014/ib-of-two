@@ -16,6 +16,7 @@ namespace IBOfTwo
         {
             App.AutoPlay = true;
             yield return null;
+            if (Has("-lookdev")) { yield return Lookdev.Run(app); yield break; }
             if (Has("-shots")) { yield return Shots.Run(app); yield break; }
             if (Has("-perf")) { yield return Perf(app); yield break; }
             if (Has("-navprobe"))

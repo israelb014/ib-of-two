@@ -54,7 +54,7 @@ namespace IBOfTwo
             Headless = Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null;
             NoSave = Has("-nosave") || Has("-autotest");
             Application.targetFrameRate = Application.isMobilePlatform ? 60 : -1;
-            if (Has("-autotest") || Has("-perf") || Has("-shots")) SaveData.ResetForTests(); else SaveData.Load();
+            if (Has("-autotest") || Has("-perf") || Has("-shots") || Has("-lookdev")) SaveData.ResetForTests(); else SaveData.Load();
             var st = SaveData.Current.settings;
             int q = st.quality >= 0 ? st.quality : (Application.isMobilePlatform ? 0 : 1);
             if (Arg("-quality") != null) q = int.Parse(Arg("-quality"));
@@ -62,7 +62,7 @@ namespace IBOfTwo
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Sfx.Ensure(); Fx.Ensure(); GameInput.Ensure(); PostFx.Ensure(); Hud.Ensure(); Callouts.Hook();
             CreateCamera();
-            testMode = Has("-autotest") || Has("-perf") || Has("-shots");
+            testMode = Has("-autotest") || Has("-perf") || Has("-shots") || Has("-lookdev");
             if (Has("-touch")) GameInput.SetScheme(Scheme.Touch);
             if (testMode) { StartCoroutine(Tests.Run(this)); return; }
             Menus.Ensure();

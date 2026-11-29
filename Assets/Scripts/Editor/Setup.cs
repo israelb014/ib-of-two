@@ -25,6 +25,7 @@ namespace IBOfTwo.EditorTools
             AssetDatabase.SaveAssets();
             Materials();
             AnimatorBuilder.Build();
+            MaskBuilder.Build();
             Characters();
             Weapons();
             Props();
@@ -46,7 +47,8 @@ namespace IBOfTwo.EditorTools
         {
             AssetDatabase.DeleteAsset(Gen + "/Characters");
             AssetDatabase.DeleteAsset(Gen + "/CharMat");
-            foreach (var d in new[] { Gen, Gen + "/Mat", Gen + "/Characters", Gen + "/Weapons", Gen + "/Props", Gen + "/CharMat", "Assets/Settings", "Assets/Scenes" })
+            AssetDatabase.DeleteAsset(Gen + "/CharMesh");
+            foreach (var d in new[] { Gen, Gen + "/Mat", Gen + "/CharMesh", Gen + "/Masks", Gen + "/Characters", Gen + "/Weapons", Gen + "/Props", Gen + "/CharMat", "Assets/Settings", "Assets/Scenes" })
                 if (!AssetDatabase.IsValidFolder(d)) Directory.CreateDirectory(d);
             AssetDatabase.Refresh();
         }
@@ -90,6 +92,7 @@ namespace IBOfTwo.EditorTools
             var lit = MakeMat(Gen + "/Mat/lit.mat"); lit.SetFloat("_Smoothness", 0.3f); EditorUtility.SetDirty(lit);
             var mask = MakeMat(Gen + "/Mat/mask.mat");
             mask.SetFloat("_AlphaClip", 1); mask.EnableKeyword("_ALPHATEST_ON"); mask.SetFloat("_Cutoff", 0.5f); mask.SetFloat("_Cull", 0);
+            mask.EnableKeyword("_NORMALMAP");
             mask.EnableKeyword("_EMISSION"); mask.SetColor("_EmissionColor", Color.black); mask.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; EditorUtility.SetDirty(mask);
             FxMat("fx_add", "Universal Render Pipeline/Particles/Unlit", true);
             FxMat("fx_alpha", "Universal Render Pipeline/Particles/Unlit", false);
@@ -195,6 +198,7 @@ namespace IBOfTwo.EditorTools
                     r.updateWhenOffscreen = false;
                     r.skinnedMotionVectors = false;
                 }
+                if (n == "IB" || n == "Tsel") MaskBuilder.StripHead(go, Gen + "/CharMesh", n);
                 var anim = go.GetComponent<Animator>();
                 anim.runtimeAnimatorController = ctrl;
                 anim.applyRootMotion = false;
@@ -318,15 +322,24 @@ namespace IBOfTwo.EditorTools
         // ------------------------------------------------------------------ weapons
         class GunSpec { public string model, src; public float length; public bool twoHanded; public bool polyhaven; }
 
+        public static void WeaponsOnly() { Weapons(); AssetDatabase.SaveAssets(); }
+
         static void Weapons()
         {
             var specs = new List<GunSpec>();
             // model, length (m), two-handed — mirrors WeaponData.All
-            var table = new (string, float, bool)[] { ("Pistol_1", 0.23f, false), ("Pistol_4", 0.27f, false), ("SubmachineGun_1", 0.6f, true), ("SubmachineGun_3", 0.55f, true),
-                ("AssaultRifle_1", 0.92f, true), ("AssaultRifle2_1", 0.9f, true), ("Bullpup_1", 0.75f, true), ("Shotgun_1", 1.0f, true), ("Shotgun_3", 1.0f, true),
-                ("AssaultRifle2_3", 1.05f, true), ("SniperRifle_1", 1.15f, true), ("SniperRifle_3", 1.1f, true) };
+            var table = new (string, float, bool)[] { ("Pistol_5", 0.21f, false), ("Pistol_4", 0.27f, false), ("SubmachineGun_5", 0.62f, true), ("SubmachineGun_3", 0.58f, true),
+                ("AssaultRifle2_1", 0.86f, true), ("AssaultRifle_2", 0.88f, true), ("Bullpup_1", 0.72f, true), ("Shotgun_2", 1.0f, true), ("Shotgun_1", 0.98f, true),
+                ("AssaultRifle2_4", 1.02f, true), ("SniperRifle_1", 1.15f, true), ("SniperRifle_4", 1.12f, true) };
             foreach (var (m, len, two) in table)
                 specs.Add(new GunSpec { model = m, src = $"Assets/ThirdParty/Weapons/Quaternius/{m}.fbx", length = len, twoHanded = two });
+            if (System.Environment.GetCommandLineArgs().Contains("-allguns"))
+                foreach (var f in Directory.GetFiles("Assets/ThirdParty/Weapons/Quaternius", "*.fbx"))
+                {
+                    string m = Path.GetFileNameWithoutExtension(f);
+                    bool pistol = m.StartsWith("Pistol") || m.StartsWith("Revolver");
+                    specs.Add(new GunSpec { model = m, src = f, length = pistol ? 0.25f : m.StartsWith("Sub") ? 0.6f : m.StartsWith("Sniper") ? 1.15f : 0.95f, twoHanded = !pistol });
+                }
             var silencer = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ThirdParty/Weapons/Quaternius/Accessories/Silencer_1.fbx");
             var scope = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ThirdParty/Weapons/Quaternius/Accessories/Scope_2.fbx");
             foreach (var s in specs.GroupBy(x => x.model).Select(g => g.First()))
@@ -372,7 +385,7 @@ namespace IBOfTwo.EditorTools
                 AddPoint(root, "Handle", Vector3.zero);
                 AddPoint(root, "Muzzle", new Vector3(0, rb.max.y - rb.size.y * (s.twoHanded ? 0.3f : 0.2f), rb.max.z));
                 AddPoint(root, "Grip", s.twoHanded ? new Vector3(0, -0.02f, rb.min.z + L * 0.66f) : new Vector3(-0.03f, -0.03f, 0.02f));
-                if (silencer && s.model != "Shotgun_1" && s.model != "Shotgun_3")
+                if (silencer && !s.model.StartsWith("Shotgun"))
                 {
                     var sil = Object.Instantiate(silencer); sil.name = "Silencer"; ReMaterial(sil);
                     FitAttachment(sil, root.transform, new Vector3(0, rb.max.y - rb.size.y * (s.twoHanded ? 0.3f : 0.2f), rb.max.z), s.twoHanded ? 0.22f : 0.14f, true);
@@ -383,6 +396,14 @@ namespace IBOfTwo.EditorTools
                     var sc = Object.Instantiate(scope); sc.name = "Scope"; ReMaterial(sc);
                     FitAttachment(sc, root.transform, new Vector3(0, rb.max.y + 0.03f, rb.min.z + L * 0.42f), 0.22f, false);
                     sc.SetActive(false);
+                }
+                if (s.model == "AssaultRifle2_4")
+                {
+                    var poly = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/polymer.mat"); var gmet = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/gunmetal.mat");
+                    Part(root.transform, "BoxMag", new Vector3(-0.025f, -0.08f, 0.06f), new Vector3(0.09f, 0.11f, 0.13f), poly);
+                    Part(root.transform, "Belt", new Vector3(0.02f, -0.015f, 0.06f), new Vector3(0.05f, 0.02f, 0.08f), gmet);
+                    Part(root.transform, "BipodL", new Vector3(-0.02f, -0.035f, rb.min.z + L * 0.74f), new Vector3(0.012f, 0.012f, 0.2f), gmet).transform.localRotation = Quaternion.Euler(-8f, -4f, 0);
+                    Part(root.transform, "BipodR", new Vector3(0.02f, -0.035f, rb.min.z + L * 0.74f), new Vector3(0.012f, 0.012f, 0.2f), gmet).transform.localRotation = Quaternion.Euler(-8f, 4f, 0);
                 }
                 var fs = GameObject.CreatePrimitive(PrimitiveType.Cube); fs.name = "FrontShield";
                 Object.DestroyImmediate(fs.GetComponent<Collider>());
@@ -397,6 +418,15 @@ namespace IBOfTwo.EditorTools
                 Object.DestroyImmediate(root);
             }
             Debug.Log("SETUP weapons " + specs.Count);
+        }
+
+        static GameObject Part(Transform parent, string n, Vector3 pos, Vector3 size, Material m)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = n;
+            Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false); g.transform.localPosition = pos; g.transform.localScale = size;
+            g.GetComponent<Renderer>().sharedMaterial = m;
+            return g;
         }
 
         static void FitAttachment(GameObject att, Transform parent, Vector3 at, float length, bool alongFront)

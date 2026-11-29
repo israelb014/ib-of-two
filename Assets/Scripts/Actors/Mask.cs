@@ -13,83 +13,104 @@ namespace IBOfTwo
             new Color(0.2f, 0.35f, 0.75f), new Color(0.3f, 0.42f, 0.22f), new Color(0.55f, 0.45f, 0.3f), new Color(0.9f, 0.85f, 0.2f),
             new Color(0.55f, 0.15f, 0.6f), new Color(0.15f, 0.6f, 0.6f), new Color(0.6f, 0.6f, 0.62f), new Color(0.95f, 0.45f, 0.6f)
         };
-        static Mesh shell;
+        static Mesh hoodMesh, shellMesh;
+        const float SourceHeadTop = 0.237f;
+
+        /// Hockey-mask outline in UV space: below 1 inside the mask.
+        public static float Outline(float u, float v)
+        {
+            float hw = 0.31f + 0.19f * Mathf.SmoothStep(0f, 0.62f, v);
+            float a = Mathf.Abs(u - 0.5f) / hw;
+            float b = v > 0.5f ? (v - 0.5f) / 0.47f : (0.5f - v) / 0.5f;
+            return Mathf.Pow(Mathf.Pow(a, 4f) + Mathf.Pow(b, 4f), 0.25f);
+        }
 
         public static GameObject Attach(Soldier s, MaskState st)
         {
             var head = s.rig != null ? s.rig.head : null;
             if (head == null) return null;
             if (s.rig.maskRoot != null) Object.Destroy(s.rig.maskRoot.gameObject);
+            if (hoodMesh == null) { hoodMesh = Resources.Load<Mesh>("Gen/Masks/Balaclava"); shellMesh = Resources.Load<Mesh>("Gen/Masks/MaskShell"); }
+            var root = new GameObject("MaskRoot").transform;
+            root.SetParent(head, false);
+            // Mesh data is in head-bone space of a reference head; scale to this skeleton's head length.
+            var top = head.Find("mixamorig:HeadTop_End");
+            float len = top != null ? top.localPosition.magnitude : SourceHeadTop;
+            root.localPosition = Vector3.zero; root.localRotation = Quaternion.identity;
+            root.localScale = Vector3.one * (len / SourceHeadTop);
+
+            var hood = new GameObject("Hood");
+            hood.transform.SetParent(root, false);
+            hood.AddComponent<MeshFilter>().sharedMesh = hoodMesh;
+            var hr = hood.AddComponent<MeshRenderer>();
+            var fabric = Res.Load<Material>("Gen/Mat/hessian_230");
+            var hm = new Material(fabric != null ? fabric : Res.Load<Material>("Gen/Mat/lit"));
+            hm.SetColor("_BaseColor", Color.Lerp(st.secondary, new Color(0.06f, 0.06f, 0.055f), 0.86f));
+            hm.SetFloat("_Smoothness", 0.08f); hm.SetFloat("_Metallic", 0f);
+            hr.sharedMaterial = hm;
+
             var go = new GameObject("Mask");
-            var mf = go.AddComponent<MeshFilter>(); mf.sharedMesh = Shell();
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = shellMesh;
             var mr = go.AddComponent<MeshRenderer>();
             var mat = new Material(Res.Load<Material>("Gen/Mat/mask"));
-            var tex = Paint(st, 256);
+            int size = Fx.Low ? 256 : 512;
+            var tex = Paint(st, size, out var nrm);
             mat.SetTexture("_BaseMap", tex); mat.mainTexture = tex;
+            mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); mat.SetFloat("_BumpScale", 1f);
             mat.SetFloat("_AlphaClip", 1); mat.EnableKeyword("_ALPHATEST_ON"); mat.SetFloat("_Cutoff", 0.5f);
-            mat.SetFloat("_Smoothness", 0.45f); mat.SetFloat("_Cull", 0);
+            mat.SetFloat("_Smoothness", 0.62f); mat.SetFloat("_Cull", 0);
             mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", Color.black);
             mr.sharedMaterial = mat;
-            // Place in front of the face in bind pose, then follow the head bone.
-            float sc = s.profile.scale;
-            var t = s.transform;
-            go.transform.position = head.position + t.forward * 0.115f * sc + t.up * 0.075f * sc;
-            go.transform.rotation = t.rotation;
-            go.transform.localScale = Vector3.one * sc * 1.18f;
-            go.transform.SetParent(head, true);
-            s.rig.maskRoot = go.transform;
+            s.rig.maskRoot = root;
             return go;
         }
 
-        public static Mesh Shell()
-        {
-            if (shell != null) return shell;
-            int cols = 20, rows = 16;
-            float w = 0.105f, h = 0.15f, d = 0.07f;
-            var v = new Vector3[(cols + 1) * (rows + 1)]; var uv = new Vector2[v.Length];
-            for (int y = 0; y <= rows; y++) for (int x = 0; x <= cols; x++)
-            {
-                float u = x / (float)cols, vv = y / (float)rows;
-                float a = Mathf.Lerp(-1.25f, 1.25f, u);              // around the face
-                float b = Mathf.Lerp(-1.0f, 1.05f, vv);              // chin to forehead
-                float rx = w * Mathf.Cos(b * 0.75f) * (1f - 0.12f * Mathf.Max(0, -b));
-                Vector3 p = new Vector3(Mathf.Sin(a) * rx, b * h * 0.95f, Mathf.Cos(a) * d * Mathf.Cos(b * 0.6f) - d * 0.55f);
-                v[y * (cols + 1) + x] = p; uv[y * (cols + 1) + x] = new Vector2(u, vv);
-            }
-            var tri = new int[cols * rows * 6]; int k = 0;
-            for (int y = 0; y < rows; y++) for (int x = 0; x < cols; x++)
-            {
-                int i = y * (cols + 1) + x;
-                tri[k++] = i; tri[k++] = i + cols + 1; tri[k++] = i + 1;
-                tri[k++] = i + 1; tri[k++] = i + cols + 1; tri[k++] = i + cols + 2;
-            }
-            shell = new Mesh { vertices = v, uv = uv, triangles = tri, name = "MaskShell" };
-            shell.RecalculateNormals(); shell.RecalculateBounds();
-            return shell;
-        }
+        public static Texture2D Paint(MaskState st, int size) => Paint(st, size, out _);
 
-        public static Texture2D Paint(MaskState st, int size)
+        public static Texture2D Paint(MaskState st, int size, out Texture2D normal)
         {
             var t = new Texture2D(size, size, TextureFormat.RGBA32, true);
             var px = new Color[size * size];
+            var hgt = new float[size * size];
             Color a = st.primary, b = st.secondary;
             for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
             {
-                float u = x / (float)size, v = y / (float)size;
+                float u = (x + 0.5f) / size, v = (y + 0.5f) / size;
                 Color c = Design(st.design, u, v, a, b);
                 c = Overlay(st.pattern, u, v, c, b);
-                // Eye holes and breathing vents.
-                float e1 = Ell(u, v, 0.36f, 0.6f, 0.075f, 0.05f), e2 = Ell(u, v, 0.64f, 0.6f, 0.075f, 0.05f);
-                if (e1 < 1f || e2 < 1f) c.a = 0;
-                else if (e1 < 1.35f || e2 < 1.35f) c = Color.Lerp(c, Color.black, 0.75f);
-                // Fade the edge a little darker for depth.
-                float edge = Mathf.Min(u, 1 - u, v, 1 - v);
-                if (edge < 0.04f) c = Color.Lerp(c, c * 0.6f, 1 - edge / 0.04f);
-                if (c.a > 0) c.a = 1;
-                px[y * size + x] = c;
+                float o = Outline(u, v);
+                float e1 = Ell(u, v, 0.36f, 0.6f, 0.072f, 0.048f), e2 = Ell(u, v, 0.64f, 0.6f, 0.072f, 0.048f);
+                float e = Mathf.Min(e1, e2);
+                float h = 1f;
+                // Raised rim around the outline and the eye holes, slight dome in between.
+                float rimO = Mathf.InverseLerp(1f, 0.9f, o), rimE = Mathf.InverseLerp(1f, 1.6f, e);
+                h = Mathf.Min(rimO, rimE);
+                h = Mathf.SmoothStep(0, 1, h);
+                // Breathing vents (hockey style) for the classic design are real dents.
+                bool vent = st.design == 0 && v < 0.4f && v > 0.18f && Mathf.Abs(u - 0.5f) < 0.18f && Mathf.Repeat(u * 10f, 1f) < 0.25f && Mathf.Repeat(v * 12f, 1f) < 0.35f;
+                if (vent) { h -= 0.6f; c = Color.Lerp(c, Color.black, 0.85f); }
+                // Ambient occlusion near the edges and inside the eye rims; worn paint scratches.
+                c = Color.Lerp(c, c * 0.55f, Mathf.Clamp01(1f - h) * 0.6f);
+                float wear = Mathf.PerlinNoise(u * 40f, v * 40f) * Mathf.PerlinNoise(u * 7f + 3f, v * 7f);
+                if (wear > 0.42f) c = Color.Lerp(c, new Color(0.75f, 0.73f, 0.68f), 0.35f);
+                c.a = o < 1f && e > 1f ? 1f : 0f;
+                px[y * size + x] = c; hgt[y * size + x] = h;
             }
             t.SetPixels(px); t.Apply(true);
             t.wrapMode = TextureWrapMode.Clamp;
+            normal = new Texture2D(size, size, TextureFormat.RGBA32, true, true);
+            var np = new Color[size * size];
+            float k = size / 64f;
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+            {
+                float hl = hgt[y * size + Mathf.Max(0, x - 1)], hr = hgt[y * size + Mathf.Min(size - 1, x + 1)];
+                float hd = hgt[Mathf.Max(0, y - 1) * size + x], hu = hgt[Mathf.Min(size - 1, y + 1) * size + x];
+                var n = new Vector3((hl - hr) * k, (hd - hu) * k, 1f).normalized;
+                np[y * size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
+            }
+            normal.SetPixels(np); normal.Apply(true);
+            normal.wrapMode = TextureWrapMode.Clamp;
             return t;
         }
 

@@ -7,6 +7,36 @@ namespace IBOfTwo.EditorTools
     /// Renders contact sheets of generated prefabs (for checking orientation/materials without opening the editor).
     public static class Preview
     {
+        public static void Guns()
+        {
+            Directory.CreateDirectory("verification");
+            Setup.WeaponsOnly();
+            var files = Directory.GetFiles("Assets/Resources/Gen/Weapons", "*.prefab");
+            System.Array.Sort(files);
+            int cell = 300, cols = 6, rows = Mathf.CeilToInt(files.Length / (float)cols);
+            var sheet = new Texture2D(cell * cols, cell * rows, TextureFormat.RGB24, false);
+            var rt = new RenderTexture(cell, cell, 24);
+            var cam = new GameObject("cam").AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.55f, 0.57f, 0.6f); cam.targetTexture = rt; cam.orthographic = true;
+            var l = new GameObject("light").AddComponent<Light>(); l.type = LightType.Directional; l.intensity = 1.4f; l.transform.rotation = Quaternion.Euler(30, 60, 0);
+            RenderSettings.ambientLight = new Color(0.6f, 0.6f, 0.62f);
+            for (int i = 0; i < files.Length; i++)
+            {
+                var go = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(files[i]), new Vector3(i * 50, 0, 0), Quaternion.identity);
+                var rs = go.GetComponentsInChildren<Renderer>(); var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                // side view: look along the smallest horizontal axis
+                Vector3 dir = Vector3.right;
+                cam.transform.position = b.center - dir * 10f; cam.transform.LookAt(b.center);
+                cam.orthographicSize = Mathf.Max(b.size.x, b.size.y, b.size.z) * 0.55f;
+                cam.Render(); RenderTexture.active = rt;
+                var tex = new Texture2D(cell, cell, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, cell, cell), 0, 0); tex.Apply();
+                sheet.SetPixels((i % cols) * cell, (rows - 1 - i / cols) * cell, cell, cell, tex.GetPixels());
+                Object.DestroyImmediate(go);
+                Debug.Log($"PROBE gun #{i} {Path.GetFileNameWithoutExtension(files[i])}");
+            }
+            File.WriteAllBytes("verification/guns_all.png", sheet.EncodeToPNG());
+        }
+
         public static void Run()
         {
             Directory.CreateDirectory("verification");

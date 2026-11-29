@@ -33,6 +33,10 @@ namespace IBOfTwo
         bool rolling; float rollEnd;
         bool gettingUp; float getUpEnd;
         public Transform maskRoot;
+        struct Finger { public Transform t; public Quaternion bind; public Vector3 axis; public float curl; }
+        Finger[] rFingers = new Finger[0], lFingers = new Finger[0];
+        Quaternion rHandBind = Quaternion.identity, lHandBind = Quaternion.identity;
+        float gripW;
 
         public void Setup(Soldier soldier)
         {
@@ -52,6 +56,10 @@ namespace IBOfTwo
             lHand = anim.GetBoneTransform(HumanBodyBones.LeftHand);
             rShoulder = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
             if (rShoulder != null) shoulderH = (rShoulder.position.y - transform.position.y) / transform.lossyScale.y;
+            // Bind pose (T-pose, facing +Z): record finger curl axes so hands can close around the weapon.
+            rFingers = Fingers(true); lFingers = Fingers(false);
+            if (rHand) rHandBind = Quaternion.Inverse(transform.rotation) * rHand.rotation;
+            if (lHand) lHandBind = Quaternion.Inverse(transform.rotation) * lHand.rotation;
 
             var rigRoot = new GameObject("Rigs").transform; rigRoot.SetParent(anim.transform, false);
             // Aim rig: spine chain + head look toward the aim target.
@@ -84,6 +92,52 @@ namespace IBOfTwo
             builder.layers.Add(new RigLayer(armRig, true));
             builder.Build();
             anim.Rebind();
+        }
+
+        Finger[] Fingers(bool right)
+        {
+            var list = new System.Collections.Generic.List<Finger>();
+            // Fingers point along +-X in bind pose; curling bends them toward -Y (palm down).
+            Vector3 worldAxis = transform.rotation * (right ? Vector3.back : Vector3.forward);
+            HumanBodyBones first = right ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal;
+            for (int f = 0; f < 4; f++)
+                for (int k = 0; k < 3; k++)
+                {
+                    var t = anim.GetBoneTransform((HumanBodyBones)((int)first + f * 3 + k));
+                    if (t == null) continue;
+                    float c = k == 0 ? 62f : k == 1 ? 78f : 45f;
+                    if (right && f == 0) c *= 0.45f; // trigger finger stays straighter
+                    if (!right) c *= 0.85f;
+                    list.Add(new Finger { t = t, bind = t.localRotation, axis = Quaternion.Inverse(t.rotation) * worldAxis, curl = c });
+                }
+            var thumb = anim.GetBoneTransform(right ? HumanBodyBones.RightThumbIntermediate : HumanBodyBones.LeftThumbIntermediate);
+            if (thumb) list.Add(new Finger { t = thumb, bind = thumb.localRotation, axis = Quaternion.Inverse(thumb.rotation) * (transform.rotation * Vector3.up) * (right ? 1 : -1), curl = 25f });
+            return list.ToArray();
+        }
+
+        void LateUpdate()
+        {
+            if (anim == null || gripW <= 0.01f) return;
+            Pose(rFingers, gripW * armW);
+            Pose(lFingers, gripW * lArmW);
+        }
+
+        static void Pose(Finger[] fs, float w)
+        {
+            if (w <= 0.01f) return;
+            foreach (var f in fs)
+            {
+                var target = f.bind * Quaternion.AngleAxis(f.curl, f.axis);
+                f.t.localRotation = Quaternion.Slerp(f.t.localRotation, target, w);
+            }
+        }
+
+        /// World rotation for a hand whose (pre-curl) fingers point along 'fingers' with the palm facing 'palm'.
+        Quaternion HandRot(bool right, Vector3 fingers, Vector3 palm)
+        {
+            Vector3 bf = transform.rotation * (right ? Vector3.right : Vector3.left), bp = transform.rotation * Vector3.down;
+            var map = Quaternion.LookRotation(fingers, -palm) * Quaternion.Inverse(Quaternion.LookRotation(bf, -bp));
+            return map * transform.rotation * (right ? rHandBind : lHandBind);
         }
 
         MultiAimConstraint MakeAim(Transform parent, string name, Transform bone, float weight, float limit)
@@ -121,7 +175,7 @@ namespace IBOfTwo
             var d = c.data;
             d.root = anim.GetBoneTransform(root); d.mid = anim.GetBoneTransform(mid); d.tip = anim.GetBoneTransform(tip);
             d.target = target; d.hint = hint;
-            d.targetPositionWeight = 1f; d.targetRotationWeight = 0f; d.hintWeight = 0.6f;
+            d.targetPositionWeight = 1f; d.targetRotationWeight = 1f; d.hintWeight = 0.6f;
             c.data = d;
             c.weight = 1f;
             return c;
@@ -203,10 +257,11 @@ namespace IBOfTwo
             bool aimOn = (mode == 0 && (so.aiming || Time.time - so.LastShotTime < 1f || so.input.faceAim)) || mode == 3 || mode == 4;
             if (actionActive && actionPlaying != 5) { armsOn = false; aimOn = false; }
             float targetArm = armsOn ? 1f : 0f;
-            float targetL = armsOn && twoHanded && mode != 3 && mode != 4 && mode != 5 && so.shield == null ? 1f : 0f;
+            float targetL = armsOn && (twoHanded || so.aiming && mode == 0) && mode != 3 && mode != 4 && mode != 5 && so.shield == null ? 1f : 0f;
             armW = Mathf.MoveTowards(armW, targetArm, dt * 6f);
             lArmW = Mathf.MoveTowards(lArmW, targetL, dt * 6f);
             aimW = Mathf.MoveTowards(aimW, aimOn ? 1f : 0f, dt * 5f);
+            gripW = Mathf.MoveTowards(gripW, weapon != null && mode != 8 ? 1f : 0f, dt * 6f);
             if (rArm != null) rArm.weight = armW;
             if (lArm != null) lArm.weight = lArmW;
             if (aimRig != null) aimRig.weight = aimW;
@@ -246,8 +301,25 @@ namespace IBOfTwo
             pos -= dir * weapon.kick * (two ? 0.06f : 0.04f);
             var rot = Quaternion.LookRotation(dir, up) * Quaternion.Euler(-weapon.kick * (two ? 4f : 9f), 0, 0);
             holder.SetPositionAndRotation(pos, rot);
-            rTarget.position = holder.position;
-            lTarget.position = weapon.grip != null ? weapon.grip.position : holder.position + dir * 0.3f;
+            Vector3 gf = holder.forward, gu = holder.up, gr = holder.right;
+            // Right hand wraps the pistol grip from the right side; left hand cups the handguard from below.
+            Vector3 rf = (gf * 0.55f - gu * 0.8f - gr * 0.15f).normalized;
+            rTarget.rotation = HandRot(true, rf, -gr);
+            rTarget.position = holder.position - rf * 0.075f * sc + gr * 0.028f * sc + gu * 0.01f * sc;
+            Vector3 gp = weapon.grip != null ? weapon.grip.position : holder.position + dir * 0.3f;
+            if (two)
+            {
+                Vector3 lf = (gr * 0.75f + gf * 0.35f + gu * 0.25f).normalized;
+                lTarget.rotation = HandRot(false, lf, (gu * 0.7f + gr * 0.3f).normalized);
+                lTarget.position = gp - lf * 0.06f * sc - gu * 0.035f * sc - gr * 0.03f * sc;
+            }
+            else
+            {
+                // Pistol: support hand wraps the shooting hand.
+                Vector3 lf = (gr * 0.6f + gf * 0.3f - gu * 0.5f).normalized;
+                lTarget.rotation = HandRot(false, lf, gr);
+                lTarget.position = holder.position - gr * 0.05f * sc - gu * 0.02f * sc - lf * 0.05f * sc;
+            }
             if (shield != null && lHand != null)
             {
                 shield.transform.position = transform.position + up * (h - 0.35f) * sc + Vector3.ProjectOnPlane(transform.forward, up) * 0.55f - right * 0.08f;
