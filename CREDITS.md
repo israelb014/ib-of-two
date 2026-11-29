@@ -79,11 +79,11 @@ IB of Two נבנה על ידי Claude (Anthropic) עבור israelb014. כל הנ
 
 ### hdris
 
-- [industrial_sunset_puresky](https://polyhaven.com/a/industrial_sunset_puresky) — Jarod Guest, Sergej Majboroda (CC0)
-- [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) — Greg Zaal, Jarod Guest (CC0)
-- [kloofendal_overcast_puresky](https://polyhaven.com/a/kloofendal_overcast_puresky) — Greg Zaal (CC0)
-- [kloppenheim_02_puresky](https://polyhaven.com/a/kloppenheim_02_puresky) — Greg Zaal, Jarod Guest (CC0)
-- [qwantani_afternoon_puresky](https://polyhaven.com/a/qwantani_afternoon_puresky) — Greg Zaal, Jarod Guest (CC0)
+- [kloofendal_38d_partly_cloudy](https://polyhaven.com/a/kloofendal_38d_partly_cloudy) — Greg Zaal (CC0)
+- [kloppenheim_02](https://polyhaven.com/a/kloppenheim_02) — Greg Zaal (CC0)
+- [sunset_jhbcentral](https://polyhaven.com/a/sunset_jhbcentral) — Greg Zaal, Dimitrios Savva (CC0)
+- [table_mountain_2](https://polyhaven.com/a/table_mountain_2) — Greg Zaal, Rico Cilliers (CC0)
+- [wasteland_clouds](https://polyhaven.com/a/wasteland_clouds) — Sergej Majboroda (CC0)
 
 ### models
 

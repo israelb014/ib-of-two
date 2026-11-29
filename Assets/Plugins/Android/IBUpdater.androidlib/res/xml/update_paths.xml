@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Unity's temporaryCachePath is the external app cache on most devices, the internal cache on some. -->
+    <external-cache-path name="update_ext" path="update/" />
+    <cache-path name="update" path="update/" />
+</paths>

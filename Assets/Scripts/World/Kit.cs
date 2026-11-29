@@ -431,7 +431,8 @@ namespace IBOfTwo
 
         public static void Sky(string hdri, float exposure, float rotation, Color fog, float fogDensity, float ambient = 1f)
         {
-            var sky = Res.Load<Material>("Gen/Sky/" + hdri);
+            // Headless tests skip the sky: convolving a 4K panorama on the CPU stalls a GPU-less editor.
+            var sky = App.Headless ? null : Res.Load<Material>("Gen/Sky/" + hdri);
             if (sky != null)
             {
                 var m = new Material(sky);
@@ -444,7 +445,7 @@ namespace IBOfTwo
             RenderSettings.fog = fogDensity > 0;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = fog; RenderSettings.fogDensity = fogDensity;
-            DynamicGI.UpdateEnvironment();
+            if (!App.Headless) DynamicGI.UpdateEnvironment();
         }
 
         /// Finishes construction: cover points, static batching, reflection probe.

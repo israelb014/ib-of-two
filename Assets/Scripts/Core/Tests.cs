@@ -14,6 +14,7 @@ namespace IBOfTwo
 
         public static IEnumerator Run(App app)
         {
+            Debug.Log("TEST run start");
             App.AutoPlay = true;
             yield return null;
             if (Has("-lookdev")) { yield return Lookdev.Run(app); yield break; }

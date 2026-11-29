@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import java.io.File;
+import androidx.core.content.FileProvider;
 
 /** Opens the system installer for a downloaded APK (asks for the "install unknown apps" permission first if needed). */
 public class Installer {
@@ -18,7 +19,7 @@ public class Installer {
             return false;
         }
         File f = new File(path);
-        Uri uri = Uri.parse("content://" + activity.getPackageName() + ".apk/" + f.getName());
+        Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".apk", f);
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(uri, "application/vnd.android.package-archive");
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);

@@ -63,10 +63,15 @@ namespace IBOfTwo
             dyn = new GameObject("Dynamic").transform; dyn.SetParent(transform, false);
             Kit.Begin(level);
             Profile.Grunts = grunts;
+            float t0 = Time.realtimeSinceStartup;
+            Debug.Log($"TEST load m{index + 1} build");
             Build();
             Profile.Grunts = grunts;
+            Debug.Log($"TEST load built {Time.realtimeSinceStartup - t0:0.0}s, finishing");
             Kit.Finish();
+            Debug.Log($"TEST load finished {Time.realtimeSinceStartup - t0:0.0}s, baking nav");
             BakeNav();
+            Debug.Log($"TEST load nav {Time.realtimeSinceStartup - t0:0.0}s");
             Script();
         }
 

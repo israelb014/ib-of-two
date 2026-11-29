@@ -203,6 +203,14 @@ namespace IBOfTwo.EditorTools
             var boot = new GameObject("Boot");
             var t = Type.GetType("IBOfTwo.Boot, Assembly-CSharp");
             if (t != null) boot.AddComponent(t);
+            // All lighting is real-time and levels are built at runtime: no baked/realtime GI and no auto-generate,
+            // otherwise the editor runs Enlighten on every runtime-static object and stalls.
+            const string lsPath = "Assets/Settings/Lighting.lighting";
+            var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(lsPath);
+            if (ls == null) { ls = new LightingSettings(); AssetDatabase.CreateAsset(ls, lsPath); }
+            ls.bakedGI = false; ls.realtimeGI = false; ls.autoGenerate = false;
+            EditorUtility.SetDirty(ls);
+            Lightmapping.lightingSettings = ls;
             EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
         }

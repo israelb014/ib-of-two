@@ -4,4 +4,6 @@ android {
     namespace 'com.israelb014.iboftwo.updater'
     compileSdkVersion 34
     defaultConfig { minSdkVersion 26 }
+    // Unity .androidlib layout: manifest and res at the library root.
+    sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; res.srcDirs = ['res'] } }
 }
