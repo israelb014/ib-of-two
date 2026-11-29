@@ -22,6 +22,7 @@ namespace IBOfTwo
             // Dunes around a flat playable valley.
             Kit.Heightfield(V(0, 160), 420, 120, (x, z) => { float d = Mathf.Max(0, Mathf.Abs(x) - 34f); return Mathf.Min(d * 0.35f, 22f) * (0.6f + Dunes(x, z) / 10f) + Dunes(x, z) * Mathf.Clamp01(d / 20f) - 0.05f; }, "coast_sand_04", 0.06f);
             Kit.Ground(V(0, 160), new Vector2(70, 420), "gravelly_sand", 0.15f);
+            Outskirts(-20, 330, 26, 34, "desert");
             Bounds(V(-36, -30), V(36, 340), 3.5f, "large_sandstone_blocks");
             // Outskirts (z 0-60): wrecked cars, low walls, palms
             Kit.Car(V(-8, 22), 30); Kit.Car(V(10, 34), -60);

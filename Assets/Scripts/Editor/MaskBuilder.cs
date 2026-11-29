@@ -140,8 +140,8 @@ namespace IBOfTwo.EditorTools
             int step = 2; int ca = na / step, ce = ne / step;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
             // Collar rings below the lowest elevation: a neck tube down into the collar.
-            float[] collarY = { -0.035f, -0.095f, -0.15f };
-            float[] collarW = { 1.0f, 1.18f, 1.4f };
+            float[] collarY = { -0.04f, -0.11f, -0.18f };
+            float[] collarW = { 1.06f, 1.32f, 1.62f };
             int rows = ce + 1 + collarY.Length;
             for (int jr = 0; jr < rows; jr++)
                 for (int ia = 0; ia <= ca; ia++)
@@ -153,7 +153,7 @@ namespace IBOfTwo.EditorTools
                         float a = Az(i, na) * Mathf.Deg2Rad;
                         float t = 1f - jr / (float)collarY.Length;
                         float wv = collarW[collarY.Length - 1 - jr];
-                        p = new Vector3(Mathf.Sin(a) * 0.068f * wv, collarY[collarY.Length - 1 - jr], Mathf.Cos(a) * 0.074f * wv + 0.01f);
+                        p = new Vector3(Mathf.Sin(a) * 0.068f * wv, collarY[collarY.Length - 1 - jr], Mathf.Cos(a) * 0.078f * wv - 0.005f);
                     }
                     else p = P(r, i, (jr - collarY.Length) * step, na, ne);
                     v.Add(p);

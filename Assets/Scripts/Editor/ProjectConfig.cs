@@ -102,6 +102,28 @@ namespace IBOfTwo.EditorTools
             qs.ApplyModifiedProperties();
         }
 
+        static void AddFeature(UniversalRendererData rd, string typeName, string name, System.Action<ScriptableRendererFeature> config)
+        {
+            if (rd.rendererFeatures.Any(f => f != null && f.GetType().Name == typeName)) return;
+            var t = typeof(UniversalRendererData).Assembly.GetTypes().FirstOrDefault(x => x.Name == typeName);
+            if (t == null) { Debug.LogWarning("SETUP no feature " + typeName); return; }
+            var feat = (ScriptableRendererFeature)ScriptableObject.CreateInstance(t);
+            feat.name = name;
+            AssetDatabase.AddObjectToAsset(feat, rd);
+            rd.rendererFeatures.Add(feat);
+            var so = new SerializedObject(rd);
+            var map = so.FindProperty("m_RendererFeatureMap");
+            if (map != null)
+            {
+                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feat, out _, out long id);
+                map.InsertArrayElementAtIndex(map.arraySize);
+                map.GetArrayElementAtIndex(map.arraySize - 1).longValue = id;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            config?.Invoke(feat);
+            Debug.Log("SETUP feature " + name);
+        }
+
         static UniversalRenderPipelineAsset MakePipeline(string path, bool high)
         {
             var rdPath = path + "_Renderer.asset";
@@ -115,6 +137,14 @@ namespace IBOfTwo.EditorTools
             }
             rd.renderingMode = RenderingMode.Forward;
             rd.depthPrimingMode = high ? DepthPrimingMode.Auto : DepthPrimingMode.Disabled;
+            if (high) AddFeature(rd, "DecalRendererFeature", "Decals", feat =>
+            {
+                // Screen-space technique: works without the DBuffer and stays cheap.
+                var so = new SerializedObject(feat);
+                var tech = so.FindProperty("m_Settings.technique"); if (tech != null) tech.intValue = 2; // ScreenSpace
+                var nb = so.FindProperty("m_Settings.screenSpaceSettings.normalBlend"); if (nb != null) nb.intValue = 0;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            });
             if (high && !rd.rendererFeatures.Any(f => f != null && f.GetType().Name == "ScreenSpaceAmbientOcclusion"))
             {
                 var t = typeof(UniversalRendererData).Assembly.GetTypes().FirstOrDefault(x => x.Name == "ScreenSpaceAmbientOcclusion");

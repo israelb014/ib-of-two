@@ -17,8 +17,27 @@ namespace IBOfTwo
 
         public static void Begin(Transform r) { root = r; statics.Clear(); }
 
+        /// Textures that read badly (near-black facade, flat green) are swapped for better Poly Haven ones.
+        static readonly Dictionary<string, string> alias = new Dictionary<string, string>
+        {
+            { "concrete_tile_facade", "precast_concrete_wall" }, { "container_side", "rusty_painted_metal" }, { "concrete_block_wall", "brushed_concrete" }, { "cliff_side", "rock_wall_08" },
+        };
+
+        /// Deterministic per-position variant of a wall material so streets don't repeat one texture.
+        public static string Variant(string mat, Vector3 p)
+        {
+            string[] fam = null;
+            if (mat == "clay_plaster" || mat == "beige_wall_001" || mat == "damaged_plaster") fam = new[] { mat, mat, "yellow_plaster", "patterned_clay_plaster", "sandstone_cracks", "red_plaster_weathered", "white_plaster_rough_01" };
+            else if (mat == "concrete_wall_008" || mat == "concrete_block_wall") fam = new[] { mat, mat, "brushed_concrete", "dirty_concrete", "ribbed_concrete_wall", "grey_plaster" };
+            else if (mat == "corrugated_iron_02") fam = new[] { mat, "rusty_corrugated_iron", "box_profile_metal_sheet" };
+            if (fam == null) return mat;
+            int h = Mathf.Abs(Mathf.RoundToInt(p.x * 7.3f + p.z * 3.1f + p.y * 1.7f)) % fam.Length;
+            return fam[h];
+        }
+
         public static Material M(string id)
         {
+            if (alias.TryGetValue(id, out var al)) id = al;
             if (mats.TryGetValue(id, out var m) && m) return m;
             m = Res.Mat(id);
             mats[id] = m;
@@ -51,6 +70,7 @@ namespace IBOfTwo
             if (cover != CoverKind.None) MakeCover(go);
             go.isStatic = true;
             statics.Add(go);
+            if (!App.Headless) Dress.ByName(go, name, size, mat);
             return go;
         }
 
@@ -76,30 +96,124 @@ namespace IBOfTwo
             Vector3 d = b - a; d.y = 0; float len = d.magnitude;
             float rot = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg - 90f;
             Vector3 dir = d / len;
-            if (gapAt < 0) { Box((a + b) * 0.5f, new Vector3(len, h, thick), mat, rot, cover); return; }
+            string wn = h >= 2f ? "wall" : "lowwall";
+            if (gapAt < 0) { Box((a + b) * 0.5f, new Vector3(len, h, thick), mat, rot, cover, 0.5f, null, wn); return; }
             float g0 = Mathf.Clamp(len * gapAt - gapW * 0.5f, 0, len), g1 = Mathf.Clamp(len * gapAt + gapW * 0.5f, 0, len);
-            if (g0 > 0.05f) Box(a + dir * g0 * 0.5f, new Vector3(g0, h, thick), mat, rot, cover);
-            if (len - g1 > 0.05f) Box(a + dir * (g1 + (len - g1) * 0.5f), new Vector3(len - g1, h, thick), mat, rot, cover);
+            if (g0 > 0.05f) Box(a + dir * g0 * 0.5f, new Vector3(g0, h, thick), mat, rot, cover, 0.5f, null, wn);
+            if (len - g1 > 0.05f) Box(a + dir * (g1 + (len - g1) * 0.5f), new Vector3(len - g1, h, thick), mat, rot, cover, 0.5f, null, wn);
             if (h > gapH) Box(a + dir * (g0 + g1) * 0.5f + Vector3.up * gapH, new Vector3(g1 - g0, h - gapH, thick), mat, rot, CoverKind.None);
         }
 
         public class Door { public int side; public float at = 0.5f, width = 1.8f; public Door(int s, float a = 0.5f, float w = 1.8f) { side = s; at = a; width = w; } }
 
-        /// Rectangular building with doors (side 0=+z, 1=+x, 2=-z, 3=-x), flat roof and optional extra floors.
+        /// Rectangular building with doors (side 0=+z, 1=+x, 2=-z, 3=-x), flat roof with parapet, windows, door frames,
+        /// plinth, cornice, shutters, wall grime and clutter outside.
         public static Transform Building(Vector3 center, float w, float d, float h, string wallMat, string roofMat, string floorMat, params Door[] doors)
         {
             float t = 0.3f;
             Vector3 c = center;
+            wallMat = Variant(wallMat, c);
+            string trim = Dress.Trim(wallMat);
+            var rng = new System.Random(Mathf.RoundToInt(c.x * 97 + c.z * 13 + c.y * 5));
+            bool windows = roofMat != null && h >= 2.8f;
+            bool shutters = trim == "white_plaster_rough_01" && rng.NextDouble() < 0.7;
             Vector3 p0 = c + new Vector3(-w / 2, 0, d / 2), p1 = c + new Vector3(w / 2, 0, d / 2), p2 = c + new Vector3(w / 2, 0, -d / 2), p3 = c + new Vector3(-w / 2, 0, -d / 2);
             Vector3[][] sides = { new[] { p0, p1 }, new[] { p1, p2 }, new[] { p2, p3 }, new[] { p3, p0 } };
+            Vector3[] outs = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
             for (int s = 0; s < 4; s++)
             {
                 Door door = null; foreach (var dd in doors) if (dd.side == s) door = dd;
-                Wall(sides[s][0], sides[s][1], h, t, wallMat, door != null ? door.at : -1, door != null ? door.width : 0);
+                FacadeWall(sides[s][0], sides[s][1], outs[s], h, t, wallMat, trim, door, windows, shutters, roofMat != null, rng);
             }
             if (roofMat != null) Box(c + Vector3.up * h, new Vector3(w + 0.4f, 0.25f, d + 0.4f), roofMat, 0, CoverKind.None, 0.5f, null, "roof").layer = Layers.NoNav;
             if (floorMat != null) Box(c + Vector3.up * 0.0f, new Vector3(w - 0.1f, 0.06f, d - 0.1f), floorMat, 0, CoverKind.None, 0.5f, null, "floor");
+            // Rooftop clutter (seen from the street and from other roofs).
+            if (roofMat != null && !Fx.Low && !App.Headless && w > 7 && rng.NextDouble() < 0.6)
+            {
+                var rp = c + new Vector3((float)(rng.NextDouble() - 0.5) * (w - 3), h + 0.25f, (float)(rng.NextDouble() - 0.5) * (d - 3));
+                var go = Prop(rng.NextDouble() < 0.5 ? "exterior_aircon_unit" : "industrial_pastic_container", rp, rng.Next(4) * 90f);
+                if (go) foreach (var col in go.GetComponentsInChildren<Collider>()) Object.Destroy(col);
+            }
             return root;
+        }
+
+        static void FacadeWall(Vector3 a, Vector3 b, Vector3 outward, float h, float t, string mat, string trim, Door door, bool windows, bool shutters, bool roofed, System.Random rng)
+        {
+            Vector3 d = b - a; d.y = 0; float len = d.magnitude; Vector3 dir = d / len;
+            float rot = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg - 90f;
+            float gapH = 2.3f;
+            float g0 = -1, g1 = -1;
+            if (door != null) { g0 = Mathf.Clamp(len * door.at - door.width * 0.5f, 0, len); g1 = Mathf.Clamp(len * door.at + door.width * 0.5f, 0, len); gapH = Mathf.Min(h - 0.3f, Mathf.Max(2.3f, door.width > 3f ? 3.2f : 2.3f)); }
+            // Visual detail is built in wall space: x along the wall from a, y up, z outward.
+            var holder = new GameObject("facade").transform; holder.SetParent(root, false);
+            holder.position = a; holder.rotation = Quaternion.LookRotation(outward, Vector3.up);
+            float sx = Vector3.Dot(dir, holder.right) >= 0 ? 1f : -1f;
+            var trimMB = new Dress.MB(); var woodMB = new Dress.MB(); var wallMB = new Dress.MB();
+            Vector3 L(float u, float y, float z) => new Vector3(u * sx, y, z);
+
+            void Solid(float s0, float s1)
+            {
+                float sl = s1 - s0; if (sl < 0.05f) return;
+                if (!windows || sl < 2.6f) { Box(a + dir * (s0 + sl / 2), new Vector3(sl, h, t), mat, rot, CoverKind.High, 0.5f, null, "facade"); return; }
+                int n = Mathf.Max(1, Mathf.FloorToInt((sl - 0.9f) / 3.1f));
+                float ww = 1.05f, sill = 1.15f, wh = Mathf.Min(1.15f, h - sill - 0.55f);
+                float pier = (sl - n * ww) / (n + 1);
+                for (int i = 0; i <= n; i++)
+                {
+                    float px = s0 + i * (pier + ww);
+                    Box(a + dir * (px + pier / 2), new Vector3(pier, h, t), mat, rot, CoverKind.High, 0.5f, null, "facade");
+                    if (i == n) break;
+                    float wx = px + pier;
+                    Box(a + dir * (wx + ww / 2), new Vector3(ww, sill, t), mat, rot, CoverKind.Low, 0.5f, null, "facade");
+                    Box(a + dir * (wx + ww / 2) + Vector3.up * (sill + wh), new Vector3(ww, h - sill - wh, t), mat, rot, CoverKind.None, 0.5f, null, "facade");
+                    var wmb = new Dress.MB(); var wwood = new Dress.MB();
+                    Dress.Window(wmb, wwood, 0, sill, ww, wh, t, shutters && rng.NextDouble() < 0.75);
+                    float cx = (wx + ww / 2) * sx;
+                    for (int k = 0; k < wmb.v.Count; k++) wmb.v[k] += new Vector3(cx, 0, 0);
+                    for (int k = 0; k < wwood.v.Count; k++) wwood.v[k] += new Vector3(cx, 0, 0);
+                    Merge(trimMB, wmb); Merge(woodMB, wwood);
+                }
+            }
+            if (door == null) Solid(0, len);
+            else
+            {
+                Solid(0, g0); Solid(g1, len);
+                if (h > gapH) Box(a + dir * (g0 + g1) * 0.5f + Vector3.up * gapH, new Vector3(g1 - g0, h - gapH, t), mat, rot, CoverKind.None, 0.5f, null, "facade");
+                // Door frame
+                float fw = 0.13f;
+                trimMB.Box(L(g0 - fw / 2 + 0.02f, gapH / 2, 0), new Vector3(fw, gapH, t + 0.1f));
+                trimMB.Box(L(g1 + fw / 2 - 0.02f, gapH / 2, 0), new Vector3(fw, gapH, t + 0.1f));
+                trimMB.Box(L((g0 + g1) / 2, gapH + 0.08f, 0), new Vector3(g1 - g0 + fw * 2, 0.16f, t + 0.12f));
+            }
+            // Plinth (skips the door), cornice and parapet.
+            void Plinth(float s0, float s1) { if (s1 - s0 > 0.1f) trimMB.Box(L((s0 + s1) / 2, 0.18f, 0), new Vector3(s1 - s0, 0.36f, t + 0.08f)); }
+            if (door == null) Plinth(0, len); else { Plinth(0, g0); Plinth(g1, len); }
+            if (h >= 2.6f)
+            {
+                trimMB.Box(L(len / 2, h - 0.12f, 0.02f), new Vector3(len + 0.18f, 0.24f, t + 0.16f));
+                if (roofed)
+                {
+                    wallMB.Box(L(len / 2, h + 0.5f, 0.12f), new Vector3(len + 0.4f, 0.5f, 0.18f));
+                    trimMB.Box(L(len / 2, h + 0.78f, 0.12f), new Vector3(len + 0.46f, 0.07f, 0.26f));
+                }
+            }
+            if (!App.Headless)
+            {
+                Dress.Emit(trimMB, holder, "trim", M(trim));
+                Dress.Emit(woodMB, holder, "shutters", M("wood_shutter"));
+                Dress.Emit(wallMB, holder, "parapet", M(mat));
+                // Grime along the wall foot and the occasional leak streak under the cornice.
+                Dress.Decal("grime", a + d * 0.5f + Vector3.up * 0.7f + outward * 0.2f, -outward, new Vector3(len, 1.6f, 0.8f));
+                if (h > 3f && rng.NextDouble() < 0.6) Dress.Decal("leak", a + d * (float)(0.2 + rng.NextDouble() * 0.6) + Vector3.up * (h - 1.1f) + outward * 0.2f, -outward, new Vector3(1.2f, 2f, 0.8f));
+                Dress.Clutter(a, b, outward, rng, door != null ? door.at : -1, door != null ? door.width : 0);
+            }
+        }
+
+        static void Merge(Dress.MB into, Dress.MB from)
+        {
+            int i0 = into.v.Count;
+            into.v.AddRange(from.v); into.n.AddRange(from.n); into.uv.AddRange(from.uv);
+            foreach (var t in from.tri[0]) into.tri[0].Add(i0 + t);
         }
 
         /// A walkable ramp/staircase from a (bottom) to b (top).
@@ -190,8 +304,21 @@ namespace IBOfTwo
                 tris[ti++] = i; tris[ti++] = i + res + 1; tris[ti++] = i + 1;
                 tris[ti++] = i + 1; tris[ti++] = i + res + 1; tris[ti++] = i + res + 2;
             }
-            mesh.vertices = v; mesh.uv = uvs; mesh.triangles = tris;
-            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            mesh.vertices = v; mesh.triangles = tris;
+            mesh.RecalculateNormals();
+            // Steep slopes get side-projected UVs so cliffs don't smear.
+            var nrm = mesh.normals;
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector3 wp = center + v[i]; Vector3 n = nrm[i];
+                float ny = Mathf.Abs(n.y);
+                if (ny > 0.75f) continue;
+                Vector2 side = Mathf.Abs(n.x) > Mathf.Abs(n.z) ? new Vector2(wp.z, wp.y) : new Vector2(wp.x, wp.y);
+                float k = Mathf.InverseLerp(0.75f, 0.55f, ny);
+                uvs[i] = Vector2.Lerp(uvs[i], side * uv, k);
+            }
+            mesh.uv = uvs;
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = M(mat);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -208,6 +335,11 @@ namespace IBOfTwo
             var l = go.AddComponent<Light>(); l.type = LightType.Directional; l.color = c; l.intensity = intensity;
             l.shadows = LightShadows.Soft; l.shadowStrength = 0.85f;
             RenderSettings.sun = l;
+            // Cheap bounce light from the opposite side (stands in for baked GI: warm light off the ground and walls).
+            var fill = new GameObject("Bounce"); fill.transform.SetParent(root, false);
+            fill.transform.rotation = Quaternion.Euler(-euler.x * 0.35f + 15f, euler.y + 180f, 0);
+            var fl = fill.AddComponent<Light>(); fl.type = LightType.Directional; fl.shadows = LightShadows.None;
+            fl.color = Color.Lerp(c, new Color(0.85f, 0.7f, 0.5f), 0.5f); fl.intensity = intensity * 0.22f;
             return l;
         }
 
@@ -218,6 +350,19 @@ namespace IBOfTwo
             if (spot) { go.transform.rotation = Quaternion.Euler(90, 0, 0); l.spotAngle = 75; }
             l.shadows = shadows && !Fx.Low ? LightShadows.Hard : LightShadows.None;
             l.renderMode = LightRenderMode.Auto;
+            if (bulb && !spot && !Fx.Low) Physics.SyncTransforms();
+            if (bulb && !spot && !Fx.Low && Physics.Raycast(pos, Vector3.up, out var ceil, 1.2f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                // Under a ceiling: a real fluorescent fixture instead of a floating bulb.
+                var fx = Res.Spawn("Gen/Props/mounted_fluorescent_lights", ceil.point, Quaternion.identity, root);
+                if (fx != null)
+                {
+                    foreach (var col in fx.GetComponentsInChildren<Collider>()) Object.Destroy(col);
+                    var bb = fx.GetComponentInChildren<Renderer>().bounds;
+                    fx.transform.position += Vector3.up * (ceil.point.y - bb.max.y);
+                    bulb = false;
+                }
+            }
             if (bulb)
             {
                 var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);

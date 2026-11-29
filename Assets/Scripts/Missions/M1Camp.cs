@@ -21,6 +21,8 @@ namespace IBOfTwo
             Bounds(V(-45, -20), V(45, 480), 4f, "concrete_block_wall");
             Kit.Sky("kloofendal_48d_partly_cloudy_puresky", 1.0f, 80, new Color(0.75f, 0.72f, 0.65f), 0.0025f, 1.1f);
             Kit.Sun(new Vector3(48, 130, 0), new Color(1f, 0.95f, 0.85f), 1.35f);
+            Outskirts(0, 470, 33, 43, "military");
+            Outskirts(10, 125, 16, 26, "military");
             // A: barracks
             for (int i = 0; i < 3; i++)
             {

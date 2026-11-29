@@ -25,9 +25,10 @@ namespace IBOfTwo
             Kit.LowWall(V(-8.2f, 205), 90, 40, "concrete_wall_008"); Kit.LowWall(V(8.2f, 205), 90, 40, "concrete_wall_008");
             Kit.LowWall(V(-8.2f, 240), 90, 20, "concrete_wall_008"); Kit.LowWall(V(8.2f, 240), 90, 20, "concrete_wall_008");
             // Water on both sides of the dock.
-            var water = Kit.Box(V(0, 160, -2.4f), new Vector3(600, 0.2f, 700), "darkglass", 0, CoverKind.None, 0.02f, null, "water");
+            var water = Kit.Box(V(0, 160, -2.4f), new Vector3(600, 0.2f, 700), "water", 0, CoverKind.None, 0.02f, null, "water");
             water.layer = Layers.NoNav;
             Bounds(V(-40, -25), V(40, 320), 3f, "concrete_wall_008");
+            Outskirts(-15, 190, 31, 38, "harbor");
             // A: container yard (stealth)
             for (int i = 0; i < 10; i++)
             {

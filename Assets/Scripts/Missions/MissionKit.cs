@@ -6,7 +6,9 @@ namespace IBOfTwo
     public static class MK
     {
         static System.Random rng = new System.Random(1);
-        public static void Seed(int s) { rng = new System.Random(s); }
+        static System.Random deco = new System.Random(7);   // scenery only, so gameplay layouts stay identical
+        public static void Seed(int s) { rng = new System.Random(s); deco = new System.Random(s * 31 + 5); }
+        static float D(float a, float b) => a + (float)deco.NextDouble() * (b - a);
         public static float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         public static int RI(int a, int b) => rng.Next(a, b);
 
@@ -21,6 +23,7 @@ namespace IBOfTwo
                     Vector3 p = c + rot * new Vector3(x + R(-1.2f, 1.2f), 0, z + R(-1.2f, 1.2f));
                     float y = yaw + (rng.NextDouble() < 0.5 ? 0 : 90) + R(-15, 15);
                     Piece(p, y, style);
+                    if (deco.NextDouble() < 0.3) Dress.GroundDecal(p + rot * new Vector3(D(-2.5f, 2.5f), 0, D(-2.5f, 2.5f)), deco);
                 }
         }
 
@@ -45,6 +48,47 @@ namespace IBOfTwo
                     if (k == 0) Kit.Box(p, new Vector3(1.8f, 1.05f, 0.9f), "brown_planks_05", y, CoverKind.Low, 1f, null, "desk"); else if (k == 1) Kit.Box(p, new Vector3(2.4f, 1.2f, 0.12f), "beige_wall_001", y, CoverKind.Low, 1f, null, "partition"); else if (k == 2) Kit.Box(p, new Vector3(0.9f, 1.15f, 0.6f), "metal_plate", y, CoverKind.Low, 1f, null, "cabinet"); else Kit.Box(p, new Vector3(1.6f, 1.0f, 0.8f), "marble_01", y, CoverKind.Low, 1f, null, "counter");
                     break;
             }
+        }
+
+        /// Populates the strips between the playable lane and the boundary walls (both sides) with set dressing,
+        /// and sprinkles ground decals over the lane. Purely scenic: nothing here is placed inside |x| < xIn.
+        public static void Outskirts(float z0, float z1, float xIn, float xOut, string style, float y = 0)
+        {
+            if (App.Headless) return;
+            for (float z = z0; z < z1; z += D(7f, 11f))
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    if (deco.NextDouble() < 0.2) continue;
+                    float x = side * D(xIn + 1.5f, xOut - 1.5f);
+                    var p = new Vector3(x, y, z); float yaw = (side < 0 ? 90 : -90) + D(-12, 12);
+                    int k = deco.Next(0, 6);
+                    switch (style)
+                    {
+                        case "military":
+                            if (k == 0) Kit.Container(p, yaw + 90, deco.NextDouble() < 0.5 ? "green_metal_rust" : "container_side");
+                            else if (k == 1) { Kit.CrateStack(p, yaw); Kit.Prop("wooden_military_crate", p + new Vector3(0, 0, 1.8f), D(0, 360)); }
+                            else if (k == 2) { Kit.Sandbags(p, yaw, 3f); Kit.Prop("ammo_box", p + new Vector3(side * 0.9f, 0, 0), D(0, 360)); }
+                            else if (k == 3) { Kit.Prop("covered_car", p, yaw + 90); }
+                            else if (k == 4) { Kit.Prop("portable_generator", p, yaw); Kit.Barrel(p + new Vector3(0, 0, 1.4f), false); Kit.Barrel(p + new Vector3(0.7f, 0, 2f), false); }
+                            else { Kit.Prop("flood_lights", p, yaw); Kit.Prop("old_military_compressor", p + new Vector3(0, 0, 2.5f), yaw); }
+                            break;
+                        case "desert":
+                            if (k <= 1) Kit.Building(p + new Vector3(side * 1.5f, 0, 0), D(5, 7), D(5, 7), D(2.9f, 3.6f), deco.NextDouble() < 0.5 ? "clay_plaster" : "beige_wall_001", "mud_cracked_dry_03", null);
+                            else if (k == 2) Kit.Prop("dead_quiver_trunk", p, D(0, 360), D(0.9f, 1.4f));
+                            else if (k == 3) { Kit.Barrel(p, false); Kit.Prop("metal_jerrycan", p + new Vector3(0.8f, 0, 0.4f), D(0, 360)); Kit.Prop("old_tyre", p + new Vector3(-0.6f, 0, 1f), D(0, 360)); }
+                            else if (k == 4) Kit.Prop("covered_car", p, yaw + 90);
+                            else Kit.Sandbags(p, yaw, 2.6f);
+                            break;
+                        case "harbor":
+                            if (k <= 1) { Kit.Container(p, yaw + 90, "container_side"); if (deco.NextDouble() < 0.5) Kit.Container(p + Vector3.up * 2.6f, yaw + 90 + D(-4, 4), "corrugated_iron_02"); }
+                            else if (k == 2) { Kit.Prop("industrial_pastic_container", p, yaw); Kit.Prop("industrial_pastic_container", p + new Vector3(0, 0, 1.3f), yaw); }
+                            else if (k == 3) { Kit.CrateStack(p, yaw); Kit.Prop("plastic_crate_02", p + new Vector3(0.9f, 0, 1.3f), D(0, 360)); }
+                            else if (k == 4) { Kit.Barrel(p, false); Kit.Barrel(p + new Vector3(0.7f, 0, 0.3f), false); Kit.Prop("lifebuoy", p + new Vector3(0, 0, 1.2f), D(0, 360)); }
+                            else Kit.Prop("hand_truck", p, yaw);
+                            break;
+                    }
+                }
+            for (float z = z0; z < z1; z += D(5f, 9f)) Dress.GroundDecal(new Vector3(D(-xIn, xIn), y, z), deco);
         }
 
         /// Ring of spawn points around a center (for waves).

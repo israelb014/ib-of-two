@@ -113,7 +113,7 @@ namespace IBOfTwo
         public static RTLTextMeshPro Text(Transform parent, string s, float size, Color c, TextAlignmentOptions align = TextAlignmentOptions.Right, bool bold = false)
         {
             var r = Fill(parent, "txt");
-            var t = r.gameObject.AddComponent<RTLTextMeshPro>();
+            var t = r.gameObject.AddComponent<HebText>();
             t.font = Font(bold); t.fontSize = size; t.color = c; t.alignment = align;
             t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.Normal; t.overflowMode = TextOverflowModes.Overflow;
             t.PreserveNumbers = true; t.Farsi = false; t.FixTags = true;
@@ -234,7 +234,7 @@ namespace IBOfTwo
             action = a; size = s;
             img = gameObject.AddComponent<Image>(); img.raycastTarget = false;
             var lr = Ui.Fill(transform, "label");
-            label = lr.gameObject.AddComponent<RTLTextMeshPro>();
+            label = lr.gameObject.AddComponent<HebText>();
             label.font = Ui.Font(true); label.alignment = TextAlignmentOptions.Center; label.color = Color.white; label.raycastTarget = false;
             label.enableAutoSizing = true; label.fontSizeMin = 10; label.fontSizeMax = s * 0.5f;
             Refresh();

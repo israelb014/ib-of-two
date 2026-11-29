@@ -17,6 +17,7 @@ namespace IBOfTwo
         GlyphBadge promptGlyph, interactGlyph, overkillGlyph;
         RectTransform bannerRoot, promptRoot, interactRoot, bossRoot, crosshair, overkillRoot;
         float toastUntil, bannerUntil, subtitleUntil, hurt;
+        RectTransform subRoot; Image subBg; Canvas subCanvas;
         readonly Queue<(string, string)> subtitleQueue = new Queue<(string, string)>();
         Soldier bossSoldier;
         public static bool Visible = true;
@@ -31,7 +32,7 @@ namespace IBOfTwo
         }
 
         public static void Show(bool on) { Ensure(); I.SetVisible(on); }
-        void SetVisible(bool on) { Visible = on; canvas.enabled = on; }
+        void SetVisible(bool on) { Visible = on; canvas.enabled = on; if (subCanvas) subCanvas.enabled = on; }
 
         void Build()
         {
@@ -95,9 +96,15 @@ namespace IBOfTwo
             interactRoot = Ui.Rect(root, "interact", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-300, -150), new Vector2(300, -100));
             interact = Ui.Text(interactRoot, "", 30, Ui.Sand, TextAlignmentOptions.Center, true);
             interactGlyph = Ui.Badge(interactRoot, "Interact", 44);
-            var st = Ui.Rect(root, "subtitle", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-700, 230), new Vector2(700, 320));
-            subtitle = Ui.Text(st, "", 34, Color.white, TextAlignmentOptions.Bottom, true);
-            subtitle.outlineWidth = 0.18f; subtitle.outlineColor = new Color32(0, 0, 0, 220);
+            // Subtitles live on their own top-most canvas with a dark backing plate, so they never sink into the scene.
+            subCanvas = Ui.Canvas("Subtitles", 60);
+            subRoot = Ui.Rect(subCanvas.transform, "subtitle", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-400, 236), new Vector2(400, 290));
+            subBg = Ui.Image(subRoot, new Color(0, 0, 0, 0.62f), Ui.Round);
+            subBg.pixelsPerUnitMultiplier = 3f;
+            var st = Ui.Rect(subRoot, "txt", Vector2.zero, Vector2.one, new Vector2(22, 8), new Vector2(-22, -8));
+            subtitle = Ui.Text(st, "", 34, Color.white, TextAlignmentOptions.Center, true);
+            subtitle.outlineWidth = 0.12f; subtitle.outlineColor = new Color32(0, 0, 0, 200);
+            subRoot.gameObject.SetActive(false);
             // Toast and banner (center)
             var tr = Ui.Rect(root, "toast", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-500, 120), new Vector2(500, 180));
             toast = Ui.Text(tr, "", 34, Ui.Accent, TextAlignmentOptions.Center, true);
@@ -193,8 +200,13 @@ namespace IBOfTwo
                     subtitleUntil = now + Mathf.Clamp(text.Length * 0.07f, 2.2f, 5.5f);
                     float size = SaveData.Current == null ? 1 : SaveData.Current.settings.subtitleSize;
                     subtitle.fontSize = 28 + size * 6;
+                    // Size the plate to the line (wraps at ~1300 px).
+                    var pref = subtitle.GetPreferredValues(subtitle.text, 1300f, 400f);
+                    float sw = Mathf.Min(pref.x, 1300f) + 48f, sh = subtitle.GetPreferredValues(subtitle.text, sw - 44f, 400f).y + 20f;
+                    subRoot.offsetMin = new Vector2(-sw / 2, 236); subRoot.offsetMax = new Vector2(sw / 2, 236 + sh);
+                    subRoot.gameObject.SetActive(subtitle.text.Length > 0);
                 }
-                else subtitle.text = "";
+                else { subtitle.text = ""; subRoot.gameObject.SetActive(false); }
             }
             var p = Soldier.Players[0]; var t = Soldier.Players[1];
             if (p == null) return;

@@ -43,6 +43,7 @@ namespace IBOfTwo
             return screen;
         }
 
+        public static bool IsOpen => I != null && I.screen != null;
         public static void HideAll() { Ensure(); if (I.screen != null) Destroy(I.screen.gameObject); I.screen = null; I.back = null; }
 
         void Update()
@@ -256,7 +257,7 @@ namespace IBOfTwo
                 if (w.slot != shopSlot) continue;
                 var wd = w;
                 bool owned = save.Owns(w.id), equipped = load[(int)w.slot] == w.id;
-                string tag = equipped ? "  [מצויד]" : owned ? "" : $"  ${w.price:N0}";
+                string tag = equipped ? "  [מצויד]" : owned ? "" : $" · ${w.price:N0}";
                 var b = AddButton(list, w.name + tag, () => { shopSel = wd.id; ShowShop(onBack); }, 66);
                 if (shopSel == null) shopSel = load[(int)shopSlot];
                 if (w.id == shopSel || first == null) first = b;
@@ -294,7 +295,7 @@ namespace IBOfTwo
         static void Upgrade(RectTransform col, string label, int price, Action apply, Action onBack)
         {
             var save = SaveData.Current;
-            var b = AddButton(col, price < 0 ? label + "  (נקנה)" : $"{label}  ${price:N0}", () =>
+            var b = AddButton(col, price < 0 ? label + "  (נקנה)" : $"{label} · ${price:N0}", () =>
             {
                 if (price < 0) return;
                 if (save.money < price) { Sfx.UI("error"); Hud.Toast("אין מספיק כסף"); return; }

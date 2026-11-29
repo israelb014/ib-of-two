@@ -197,7 +197,19 @@ namespace IBOfTwo
             else Time.timeScale = 0;
             if (GameInput.F.pausePressed && Mission.Current != null && !Mission.Current.complete && !testMode) TogglePause();
             if (Headless) return;
+            UpdateCursor();
             if (GameInput.F.helpPressed && Mission.Current != null) Menus.ShowControlsOverlay();
+        }
+
+        /// The mouse cursor is hidden and locked while playing, and only shows in menus (and never with touch).
+        void UpdateCursor()
+        {
+            bool playing = Mission.Current != null && !Mission.Current.complete && !Paused && !Menus.IsOpen && !testMode;
+            bool touch = GameInput.scheme == Scheme.Touch;
+            var want = playing && !touch ? CursorLockMode.Locked : CursorLockMode.None;
+            if (Cursor.lockState != want) Cursor.lockState = want;
+            bool vis = !playing && !touch && GameInput.scheme != Scheme.Pad;
+            if (Cursor.visible != vis) Cursor.visible = vis;
         }
 
         public static void TogglePause()

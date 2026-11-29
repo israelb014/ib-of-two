@@ -20,7 +20,22 @@ namespace IBOfTwo
             Kit.Sky("kloofendal_overcast_puresky", 0.55f, 30, new Color(0.62f, 0.66f, 0.7f), 0.006f, 1.0f);
             Kit.Sun(new Vector3(38, 200, 0), new Color(0.9f, 0.92f, 1f), 1.0f);
             // Mountains around the valley.
-            Kit.Heightfield(V(0, 170), 460, 110, (x, z) => { float d = Mathf.Max(0, Mathf.Abs(x) - 30f); float gorge = z > 98 && z < 132 && Mathf.Abs(x) < 40 ? -16f : 0f; return d * d * 0.005f + d * 0.18f + Mathf.PerlinNoise(x * 0.03f + 3, z * 0.03f) * 6f * Mathf.Clamp01(d / 10f) - 0.1f + gorge; }, "cliff_side", 0.035f);
+            Kit.Heightfield(V(0, 170), 460, 150, (x, z) =>
+            {
+                float d = Mathf.Max(0, Mathf.Abs(x) - 30f);
+                float gorge = z > 98 && z < 132 && Mathf.Abs(x) < 40 ? -16f : 0f;
+                float ridge = Mathf.PerlinNoise(x * 0.018f + 3, z * 0.018f) * 26f + Mathf.PerlinNoise(x * 0.06f, z * 0.06f + 9) * 5f;
+                return Mathf.Min(d * 0.55f, 34f) * (0.55f + ridge / 40f) + ridge * Mathf.Clamp01(d / 25f) - 0.1f + gorge;
+            }, "rocky_terrain_02", 0.05f);
+            if (!Fx.Low)
+                for (int i = 0; i < 26; i++)
+                {
+                    float side = i % 2 == 0 ? -1 : 1, x = side * R(36, 70), z = R(-20, 360);
+                    var rp = new Vector3(x, 0, z);
+                    if (Physics.Raycast(rp + Vector3.up * 200, Vector3.down, out var hit, 400)) rp = hit.point - Vector3.up * 0.5f;
+                    var b = Kit.Prop(i % 3 == 0 ? "namaqualand_boulders_01" : i % 3 == 1 ? "boulder_01" : "namaqualand_boulder_05", rp, R(0, 360), R(3f, 7f));
+                    if (b) foreach (var c in b.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+                }
             Bounds(V(-31, -25), V(31, 360), 9f, "dark_rock_02");
             // Stage 1 (y 0): road checkpoint
             Kit.Ground(V(0, 37.5f), new Vector2(62, 125), "forest_ground_04", 0.15f);

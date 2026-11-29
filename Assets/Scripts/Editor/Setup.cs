@@ -75,6 +75,8 @@ namespace IBOfTwo.EditorTools
                 m.SetFloat("_Metallic", metal ? 0.55f : 0f);
                 EditorUtility.SetDirty(m);
             }
+            Grime();
+            Decals();
             // Gun metals and helpers.
             Solid("gunmetal", new Color(0.2f, 0.2f, 0.21f), 0.6f, 0.85f);
             Solid("gunblack", new Color(0.09f, 0.09f, 0.095f), 0.4f, 0.4f);
@@ -86,7 +88,12 @@ namespace IBOfTwo.EditorTools
             Solid("hostage", new Color(0.7f, 0.68f, 0.6f), 0.2f, 0f);
             Solid("steel", new Color(0.55f, 0.56f, 0.58f), 0.6f, 0.9f);
             Solid("red", new Color(0.6f, 0.08f, 0.06f), 0.4f, 0f);
-            Solid("darkglass", new Color(0.06f, 0.08f, 0.1f), 0.92f, 0.5f);
+            var glass = Solid("darkglass", new Color(0.32f, 0.4f, 0.45f, 0.38f), 0.96f, 0.1f);
+            glass.SetFloat("_Surface", 1); glass.SetFloat("_Blend", 0); glass.SetOverrideTag("RenderType", "Transparent");
+            glass.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha); glass.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); glass.SetInt("_ZWrite", 0);
+            glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); glass.renderQueue = 3000; EditorUtility.SetDirty(glass);
+            Solid("water", new Color(0.04f, 0.07f, 0.08f), 0.93f, 0.2f);
+            Solid("glassfacade", new Color(0.22f, 0.3f, 0.36f), 0.93f, 0.55f);
             Solid("lamp", new Color(1f, 0.9f, 0.7f), 0.5f, 0f, true);
             // Runtime templates (keep shaders + variants in the build).
             var lit = MakeMat(Gen + "/Mat/lit.mat"); lit.SetFloat("_Smoothness", 0.3f); EditorUtility.SetDirty(lit);
@@ -112,6 +119,106 @@ namespace IBOfTwo.EditorTools
                 sm.SetTexture("_Tex", cube); sm.SetFloat("_Exposure", 1f);
                 EditorUtility.SetDirty(sm);
             }
+        }
+
+        // ------------------------------------------------------------------ grime + decals (procedural textures)
+        static Texture2D SaveTex(string name, Texture2D t, bool clamp, bool linear = false)
+        {
+            string dir = Gen + "/Tex"; if (!AssetDatabase.IsValidFolder(dir)) { Directory.CreateDirectory(dir); AssetDatabase.Refresh(); }
+            string path = $"{dir}/{name}.png";
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            ti.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; ti.sRGBTexture = !linear; ti.alphaIsTransparency = clamp;
+            ti.maxTextureSize = 512; ti.mipmapEnabled = true;
+            ti.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// Tileable value noise (lattice wraps at 'cells').
+        static float TileNoise(float x, float y, int cells, int seed)
+        {
+            int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y); float fx = x - xi, fy = y - yi;
+            float H(int a, int b) { a = ((a % cells) + cells) % cells; b = ((b % cells) + cells) % cells; return Mathf.Repeat(Mathf.Sin(a * 127.1f + b * 311.7f + seed * 74.7f) * 43758.5453f, 1f); }
+            float u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+            return Mathf.Lerp(Mathf.Lerp(H(xi, yi), H(xi + 1, yi), u), Mathf.Lerp(H(xi, yi + 1), H(xi + 1, yi + 1), u), v);
+        }
+
+        static float Fbm(float u, float v, int baseCells, int oct, int seed)
+        {
+            float s = 0, a = 0.5f, norm = 0; int c = baseCells;
+            for (int o = 0; o < oct; o++) { s += a * TileNoise(u * c, v * c, c, seed + o); norm += a; a *= 0.5f; c *= 2; }
+            return s / norm;
+        }
+
+        static void Grime()
+        {
+            int n = 512; var t = new Texture2D(n, n, TextureFormat.RGBA32, true);
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)n, v = y / (float)n;
+                float f = Fbm(u, v, 4, 5, 3), spots = Fbm(u, v, 8, 3, 9);
+                float g = 0.5f + (f - 0.5f) * 0.55f;
+                if (spots > 0.62f) g -= (spots - 0.62f) * 0.9f;
+                px[y * n + x] = new Color(g, g * 0.985f, g * 0.96f, 1);
+            }
+            t.SetPixels(px); t.Apply();
+            var grunge = SaveTex("grunge", t, false);
+            foreach (var dir in Directory.GetDirectories("Assets/ThirdParty/PolyHaven/Textures"))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/Mat/" + Path.GetFileName(dir) + ".mat");
+                if (m == null) continue;
+                m.SetTexture("_DetailAlbedoMap", grunge);
+                m.SetTextureScale("_DetailAlbedoMap", new Vector2(0.21f, 0.21f));
+                m.SetFloat("_DetailAlbedoMapScale", 1f);
+                m.EnableKeyword("_DETAIL_MULX2");
+                EditorUtility.SetDirty(m);
+            }
+        }
+
+        static void Decals()
+        {
+            var shader = Shader.Find("Shader Graphs/Decal");
+            if (shader == null) { Debug.LogWarning("SETUP decal shader missing"); return; }
+            string dir = Gen + "/Decals"; if (!AssetDatabase.IsValidFolder(dir)) { Directory.CreateDirectory(dir); AssetDatabase.Refresh(); }
+            int n = 256;
+            void Make(string id, System.Func<float, float, Color> f)
+            {
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, true); var px = new Color[n * n];
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = f(x / (float)(n - 1), y / (float)(n - 1));
+                t.SetPixels(px); t.Apply();
+                var tex = SaveTex("decal_" + id, t, true);
+                string path = $"{dir}/{id}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+                m.shader = shader;
+                m.SetTexture("Base_Map", tex);
+                m.enableInstancing = true;
+                EditorUtility.SetDirty(m);
+            }
+            Color dirt = new Color(0.16f, 0.12f, 0.08f);
+            Make("grime", (u, v) => { float edge = Mathf.SmoothStep(0, 1, Mathf.Min(u, 1 - u) * 6f); float a = Mathf.Pow(1f - v, 1.6f) * (0.45f + 0.55f * Fbm(u, v, 6, 4, 21)) * edge; return new Color(dirt.r, dirt.g, dirt.b, Mathf.Clamp01(a * 1.1f)); });
+            Make("leak", (u, v) => { float col = Fbm(u, 0.3f, 10, 3, 5); float streak = Mathf.Clamp01((col - 0.45f) * 4f); float a = streak * v * v * Mathf.SmoothStep(0, 1, Mathf.Min(u, 1 - u) * 5f); return new Color(0.12f, 0.1f, 0.08f, a * 0.8f); });
+            Make("stain", (u, v) => { float dx = u - 0.5f, dy = v - 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f + (Fbm(u, v, 5, 4, 33) - 0.5f) * 0.7f; float a = Mathf.Clamp01((1f - r) * 2.2f) * 0.8f; return new Color(0.08f, 0.07f, 0.06f, a); });
+            Make("scorch", (u, v) => { float dx = u - 0.5f, dy = v - 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f + (Fbm(u, v, 6, 4, 44) - 0.5f) * 0.5f; float a = Mathf.Clamp01((1f - r) * 1.6f); return new Color(0.03f, 0.03f, 0.03f, a * 0.92f); });
+            Make("crack", (u, v) =>
+            {
+                float best = 1f;
+                for (int k = 0; k < 6; k++)
+                {
+                    float ang = k * 1.047f + 0.3f;
+                    Vector2 d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                    Vector2 p = new Vector2(u - 0.5f, v - 0.5f);
+                    float along = Vector2.Dot(p, d); if (along < 0) continue;
+                    float wob = (Fbm(along * 2f, k * 0.17f, 6, 3, 50 + k) - 0.5f) * 0.12f;
+                    float dist = Mathf.Abs(p.x * d.y - p.y * d.x + wob);
+                    float w = 0.012f * (1f - along * 1.6f);
+                    if (w > 0) best = Mathf.Min(best, dist / w);
+                }
+                float a = Mathf.Clamp01(1f - best) * Mathf.Clamp01(1f - Mathf.Sqrt((u - 0.5f) * (u - 0.5f) + (v - 0.5f) * (v - 0.5f)) * 2f);
+                return new Color(0.05f, 0.045f, 0.04f, a);
+            });
         }
 
         static void FxMat(string id, string shader, bool additive)

@@ -38,7 +38,7 @@ namespace IBOfTwo
                 float a = i * (360f / 26), r = R(120, 220);
                 Vector3 p = V(Mathf.Sin(a * Mathf.Deg2Rad) * r, 20 + Mathf.Cos(a * Mathf.Deg2Rad) * r);
                 float h = R(40, 140);
-                Kit.Box(p, new Vector3(R(18, 34), h, R(18, 34)), i % 3 == 0 ? "darkglass" : "concrete_tile_facade", R(0, 90), CoverKind.None, 0.08f, null, "skyline").layer = Layers.NoNav;
+                Kit.Box(p, new Vector3(R(18, 34), h, R(18, 34)), i % 3 == 0 ? "glassfacade" : "concrete_tile_facade", R(0, 90), CoverKind.None, 0.08f, null, "skyline").layer = Layers.NoNav;
             }
             // Tower floors 0..3 + roof (4)
             for (int f = 0; f <= 4; f++) Floor(f);
