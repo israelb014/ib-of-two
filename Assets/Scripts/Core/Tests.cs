@@ -103,6 +103,32 @@ namespace IBOfTwo
         }
         public static void Log(string s) => Debug.Log(s);
 
+        /// Visible triangles grouped by object name (static-batched renderers counted by their submesh range).
+        static void DumpTris()
+        {
+            var cam = Camera.main; var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+            var by = new System.Collections.Generic.Dictionary<string, long>();
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                long t = 0;
+                if (r is SkinnedMeshRenderer sk && sk.sharedMesh) t = sk.sharedMesh.triangles.LongLength / 3;
+                else if (r is MeshRenderer mr && mr.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh)
+                {
+                    var m = mf.sharedMesh; int start = mr.isPartOfStaticBatch ? mr.subMeshStartIndex : 0;
+                    for (int i = 0; i < r.sharedMaterials.Length && start + i < m.subMeshCount; i++) t += m.GetSubMesh(start + i).indexCount / 3;
+                }
+                string key = r.name.Replace("(Clone)", "").Trim();
+                if (r.transform.parent != null && (key == "mesh" || key.StartsWith("Object") || key.Length < 3)) key = r.transform.parent.name.Replace("(Clone)", "");
+                by[key] = (by.TryGetValue(key, out var v) ? v : 0) + t;
+            }
+            var list = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, long>>(by);
+            list.Sort((a, b) => b.Value.CompareTo(a.Value));
+            var sb = new StringBuilder("PERF tris by object:");
+            for (int i = 0; i < Mathf.Min(25, list.Count); i++) sb.Append($" {list[i].Key}={list[i].Value / 1000f:0.0}k");
+            Log(sb.ToString());
+        }
+
         static IEnumerator Perf(App app)
         {
             int mi = int.Parse(Arg("-mission", "1"));
@@ -111,6 +137,7 @@ namespace IBOfTwo
             App.LoadMission(mi, int.Parse(Arg("-beat", "0")), 0, false);
             yield return new WaitUntil(() => Mission.Current != null && Mission.Current.beat != null);
             yield return new WaitForSecondsRealtime(3f);
+            if (Has("-perfdump")) DumpTris();
             var times = new System.Collections.Generic.List<float>();
             var rec = new[] {
                 Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"),

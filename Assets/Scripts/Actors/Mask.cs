@@ -30,7 +30,7 @@ namespace IBOfTwo
             var head = s.rig != null ? s.rig.head : null;
             if (head == null) return null;
             if (s.rig.maskRoot != null) Object.Destroy(s.rig.maskRoot.gameObject);
-            if (hoodMesh == null) { hoodMesh = Resources.Load<Mesh>("Gen/Masks/Balaclava"); shellMesh = Resources.Load<Mesh>("Gen/Masks/MaskShell"); }
+            if (hoodMesh == null) { string sfx = Fx.Low ? "_low" : ""; hoodMesh = Resources.Load<Mesh>("Gen/Masks/Balaclava" + sfx); shellMesh = Resources.Load<Mesh>("Gen/Masks/MaskShell" + sfx); }
             var root = new GameObject("MaskRoot").transform;
             root.SetParent(head, false);
             // Mesh data is in head-bone space of a reference head; scale to this skeleton's head length.

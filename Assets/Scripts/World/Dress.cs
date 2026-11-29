@@ -94,7 +94,7 @@ namespace IBOfTwo
         static Mesh Bag()
         {
             if (bag != null) return bag;
-            int nu = 10, nv = 6;
+            int nu = Fx.Low ? 6 : 10, nv = Fx.Low ? 4 : 6;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
             for (int j = 0; j <= nv; j++)
                 for (int i = 0; i <= nu; i++)
@@ -125,7 +125,7 @@ namespace IBOfTwo
             var rng = new System.Random((int)(box.transform.position.x * 73 + box.transform.position.z * 191));
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             float bh = 0.17f; int rows = Mathf.Max(2, Mathf.RoundToInt(size.y / bh)); bh = size.y / rows;
-            int deep = size.z > 0.55f ? 2 : 1;
+            int deep = size.z > 0.55f && !Fx.Low ? 2 : 1;
             for (int r = 0; r < rows; r++)
             {
                 float inset = r == rows - 1 ? 0.12f : 0f;
@@ -449,6 +449,7 @@ namespace IBOfTwo
         public static void Clutter(Vector3 a, Vector3 b, Vector3 outward, System.Random rng, float doorAt = -1, float doorW = 0)
         {
             Vector3 d = b - a; float len = d.magnitude; if (len < 2f) return;
+            if (Fx.Low) { rng.Next(); return; }
             int n = Mathf.Clamp(Mathf.RoundToInt(len / 7f), 0, 3);
             for (int i = 0; i < n; i++)
             {

@@ -55,10 +55,12 @@ namespace IBOfTwo
         public static void Outskirts(float z0, float z1, float xIn, float xOut, string style, float y = 0)
         {
             if (App.Headless) return;
+            // Mobile tier: only the light pieces (containers, crates, sandbags, small houses); no high-poly props.
+            GameObject P(string id, Vector3 pos, float yaw = 0, float sc = 1) => Fx.Low ? null : Kit.Prop(id, pos, yaw, sc);
             for (float z = z0; z < z1; z += D(7f, 11f))
                 foreach (float side in new[] { -1f, 1f })
                 {
-                    if (deco.NextDouble() < 0.2) continue;
+                    if (deco.NextDouble() < (Fx.Low ? 0.55 : 0.2)) continue;
                     float x = side * D(xIn + 1.5f, xOut - 1.5f);
                     var p = new Vector3(x, y, z); float yaw = (side < 0 ? 90 : -90) + D(-12, 12);
                     int k = deco.Next(0, 6);
@@ -66,25 +68,25 @@ namespace IBOfTwo
                     {
                         case "military":
                             if (k == 0) Kit.Container(p, yaw + 90, deco.NextDouble() < 0.5 ? "green_metal_rust" : "container_side");
-                            else if (k == 1) { Kit.CrateStack(p, yaw); Kit.Prop("wooden_military_crate", p + new Vector3(0, 0, 1.8f), D(0, 360)); }
-                            else if (k == 2) { Kit.Sandbags(p, yaw, 3f); Kit.Prop("ammo_box", p + new Vector3(side * 0.9f, 0, 0), D(0, 360)); }
-                            else if (k == 3) { Kit.Prop("covered_car", p, yaw + 90); }
-                            else if (k == 4) { Kit.Prop("portable_generator", p, yaw); Kit.Barrel(p + new Vector3(0, 0, 1.4f), false); Kit.Barrel(p + new Vector3(0.7f, 0, 2f), false); }
-                            else { Kit.Prop("flood_lights", p, yaw); Kit.Prop("old_military_compressor", p + new Vector3(0, 0, 2.5f), yaw); }
+                            else if (k == 1) { Kit.CrateStack(p, yaw); P("wooden_military_crate", p + new Vector3(0, 0, 1.8f), D(0, 360)); }
+                            else if (k == 2) { Kit.Sandbags(p, yaw, 3f); P("ammo_box", p + new Vector3(side * 0.9f, 0, 0), D(0, 360)); }
+                            else if (k == 3) { P("covered_car", p, yaw + 90); }
+                            else if (k == 4) { P("portable_generator", p, yaw); Kit.Barrel(p + new Vector3(0, 0, 1.4f), false); Kit.Barrel(p + new Vector3(0.7f, 0, 2f), false); }
+                            else { P("flood_lights", p, yaw); P("old_military_compressor", p + new Vector3(0, 0, 2.5f), yaw); }
                             break;
                         case "desert":
                             if (k <= 1) Kit.Building(p + new Vector3(side * 1.5f, 0, 0), D(5, 7), D(5, 7), D(2.9f, 3.6f), deco.NextDouble() < 0.5 ? "clay_plaster" : "beige_wall_001", "mud_cracked_dry_03", null);
-                            else if (k == 2) Kit.Prop("dead_quiver_trunk", p, D(0, 360), D(0.9f, 1.4f));
-                            else if (k == 3) { Kit.Barrel(p, false); Kit.Prop("metal_jerrycan", p + new Vector3(0.8f, 0, 0.4f), D(0, 360)); Kit.Prop("old_tyre", p + new Vector3(-0.6f, 0, 1f), D(0, 360)); }
-                            else if (k == 4) Kit.Prop("covered_car", p, yaw + 90);
+                            else if (k == 2) P("dead_quiver_trunk", p, D(0, 360), D(0.9f, 1.4f));
+                            else if (k == 3) { Kit.Barrel(p, false); P("metal_jerrycan", p + new Vector3(0.8f, 0, 0.4f), D(0, 360)); P("old_tyre", p + new Vector3(-0.6f, 0, 1f), D(0, 360)); }
+                            else if (k == 4) P("covered_car", p, yaw + 90);
                             else Kit.Sandbags(p, yaw, 2.6f);
                             break;
                         case "harbor":
                             if (k <= 1) { Kit.Container(p, yaw + 90, "container_side"); if (deco.NextDouble() < 0.5) Kit.Container(p + Vector3.up * 2.6f, yaw + 90 + D(-4, 4), "corrugated_iron_02"); }
-                            else if (k == 2) { Kit.Prop("industrial_pastic_container", p, yaw); Kit.Prop("industrial_pastic_container", p + new Vector3(0, 0, 1.3f), yaw); }
-                            else if (k == 3) { Kit.CrateStack(p, yaw); Kit.Prop("plastic_crate_02", p + new Vector3(0.9f, 0, 1.3f), D(0, 360)); }
-                            else if (k == 4) { Kit.Barrel(p, false); Kit.Barrel(p + new Vector3(0.7f, 0, 0.3f), false); Kit.Prop("lifebuoy", p + new Vector3(0, 0, 1.2f), D(0, 360)); }
-                            else Kit.Prop("hand_truck", p, yaw);
+                            else if (k == 2) { P("industrial_pastic_container", p, yaw); P("industrial_pastic_container", p + new Vector3(0, 0, 1.3f), yaw); }
+                            else if (k == 3) { Kit.CrateStack(p, yaw); P("plastic_crate_02", p + new Vector3(0.9f, 0, 1.3f), D(0, 360)); }
+                            else if (k == 4) { Kit.Barrel(p, false); Kit.Barrel(p + new Vector3(0.7f, 0, 0.3f), false); P("lifebuoy", p + new Vector3(0, 0, 1.2f), D(0, 360)); }
+                            else P("hand_truck", p, yaw);
                             break;
                     }
                 }

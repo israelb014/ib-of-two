@@ -17,7 +17,7 @@ namespace IBOfTwo
         public static ShoulderCam Cam;
         public static bool Headless, AutoPlay, NoSave, Paused;
         public static float BaseTimeScale = 1f, SlowMo = 1f;
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public static string[] Args = new string[0];
         public Camera mainCam;
         public Mission mission;

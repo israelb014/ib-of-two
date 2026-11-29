@@ -42,8 +42,10 @@ namespace IBOfTwo.EditorTools
             var shell = Smooth(raw, na, ne, 6, 0f);
             for (int i = 0; i <= na; i++) for (int j = 0; j <= ne; j++) shell[i, j] = Mathf.Max(shell[i, j] + 0.009f, hood[i, j] + 0.004f);
 
-            Save(HoodMesh(hood, na, ne), dir + "/Balaclava.asset");
-            Save(ShellMesh(shell, na, ne, eye), dir + "/MaskShell.asset");
+            Save(HoodMesh(hood, na, ne, 2), dir + "/Balaclava.asset");
+            Save(ShellMesh(shell, na, ne, eye, 1), dir + "/MaskShell.asset");
+            Save(HoodMesh(hood, na, ne, 4), dir + "/Balaclava_low.asset");
+            Save(ShellMesh(shell, na, ne, eye, 3), dir + "/MaskShell_low.asset");
             Debug.Log($"SETUP masks built from {pts.Count} head points, eye={eye:F3}");
         }
 
@@ -135,9 +137,9 @@ namespace IBOfTwo.EditorTools
         static Vector3 P(float[,] r, int i, int j, int na, int ne) => C + Dir(Az(i, na), El(j, ne)) * r[i, j];
 
         // ---------------------------------------------------------------- hood
-        static Mesh HoodMesh(float[,] r, int na, int ne)
+        static Mesh HoodMesh(float[,] r, int na, int ne, int step)
         {
-            int step = 2; int ca = na / step, ce = ne / step;
+            int ca = na / step, ce = ne / step;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
             // Collar rings below the lowest elevation: a neck tube down into the collar.
             float[] collarY = { -0.04f, -0.11f, -0.18f };
@@ -184,7 +186,7 @@ namespace IBOfTwo.EditorTools
         }
 
         // ---------------------------------------------------------------- mask shell
-        static Mesh ShellMesh(float[,] r, int na, int ne, Vector3 eye)
+        static Mesh ShellMesh(float[,] r, int na, int ne, Vector3 eye, int step)
         {
             AzEl(eye - C, out float azEye, out float elEye);
             // UV: eyes land on (0.36, 0.6) / (0.64, 0.6) like the painter expects; chin at v~0.
@@ -192,16 +194,16 @@ namespace IBOfTwo.EditorTools
             float elChin = -58f, kv = 0.6f / (elEye - elChin);
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
             var index = new Dictionary<(int, int), int>();
-            for (int i = 0; i <= na; i++) for (int j = 0; j <= ne; j++)
+            for (int i = 0; i <= na; i += step) for (int j = 0; j <= ne; j += step)
             {
                 float u = 0.5f + Az(i, na) * ku, vv = 0.6f + (El(j, ne) - elEye) * kv;
                 if (u < -0.08f || u > 1.08f || vv < -0.08f || vv > 1.08f) continue;
                 index[(i, j)] = v.Count;
                 v.Add(P(r, i, j, na, ne)); uv.Add(new Vector2(u, vv));
             }
-            for (int i = 0; i < na; i++) for (int j = 0; j < ne; j++)
+            for (int i = 0; i < na; i += step) for (int j = 0; j < ne; j += step)
             {
-                if (!index.TryGetValue((i, j), out int a) || !index.TryGetValue((i + 1, j), out int b) || !index.TryGetValue((i, j + 1), out int c) || !index.TryGetValue((i + 1, j + 1), out int d)) continue;
+                if (!index.TryGetValue((i, j), out int a) || !index.TryGetValue((i + step, j), out int b) || !index.TryGetValue((i, j + step), out int c) || !index.TryGetValue((i + step, j + step), out int d)) continue;
                 // Drop quads entirely outside the mask outline (alpha clip handles the exact edge).
                 if (Outline(uv[a]) > 1.15f && Outline(uv[b]) > 1.15f && Outline(uv[c]) > 1.15f && Outline(uv[d]) > 1.15f) continue;
                 tri.Add(a); tri.Add(c); tri.Add(b);
