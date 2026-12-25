@@ -23,3 +23,8 @@
 /verification/tmp/
 .vs/
 /_wip/
+
+# crash dumps and Python bytecode
+mono_crash.*
+__pycache__/
+*.pyc
